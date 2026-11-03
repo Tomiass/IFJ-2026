@@ -146,7 +146,6 @@ static void insert(struct node** root, const char* key, void* value)
 {
     int cmp = strcmp(key, (*root)->key);
     if (cmp == 0) {
-        (*root)->value = value; // change later depending on symtable imple
         return;
     } else if (cmp > 0) // insert right
     {
@@ -190,7 +189,7 @@ struct bst* bst_init(void)
     new_bst->root = NULL;
     return new_bst;
 }
-void delete_roots(struct node* root, bst_value_free free_value)
+static void delete_roots(struct node* root, bst_value_free free_value)
 {
     if (root->left != NULL) {
         delete_roots(root->left, free_value);
