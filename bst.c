@@ -3,17 +3,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-//AVL tree node structure
-//symtable.c needs to have pointer to the bst, do init first
-//Michal Kovář
+// AVL tree node structure
+// symtable.c needs to have pointer to the bst, do init first
+// Michal Kovář
 
-
-struct node
-{
-    char *key;
-    void *value;//pointer to the value/symbol
-    struct node *left;
-    struct node *right;
+struct node {
+    char* key;
+    void* value; // pointer to the value/symbol
+    struct node* left;
+    struct node* right;
     short height;
 };
 
@@ -21,20 +19,19 @@ struct bst {
     struct node* root;
 };
 
-//function declarations
-static void rebalance(struct node **root);//rebalances root node
-static void height_update(struct node *root);// updates height of root node
-static void rotate_left(struct node **root);//roteates root node to the left
-static void rotate_right(struct node **root);//roteates root node to the right
-static void insert(struct node **root, const char *key, void *value);//inserts new node into the tree
-static void delete_roots(struct node *root, bst_value_free free_value);//deletes all nodes in the tree
-static void *search(struct node *root, const char *key);//searches for a value inside avl tree
-static struct node *node_create(const char *key, void *value);//creates new node with key and value
+// function declarations
+static void rebalance(struct node** root); // rebalances root node
+static void height_update(struct node* root); // updates height of root node
+static void rotate_left(struct node** root); // roteates root node to the left
+static void rotate_right(struct node** root); // roteates root node to the right
+static void insert(struct node** root, const char* key, void* value); // inserts new node into the tree
+static void delete_roots(struct node* root, bst_value_free free_value); // deletes all nodes in the tree
+static void* search(struct node* root, const char* key); // searches for a value inside avl tree
+static struct node* node_create(const char* key, void* value); // creates new node with key and value
 
-static void *search(struct node *root, const char *key)
+static void* search(struct node* root, const char* key)
 {
-    if(root == NULL)
-    {
+    if (root == NULL) {
         return NULL;
     }
 
@@ -58,9 +55,9 @@ void* bst_search(struct bst* bst, const char* key)
     }
     return search(bst->root, key);
 }
-static struct node *node_create(const char *key, void *value)
+static struct node* node_create(const char* key, void* value)
 {
-    struct node *new_node = safe_malloc(sizeof(struct node));
+    struct node* new_node = safe_malloc(sizeof(struct node));
     new_node->key = safe_malloc(strlen(key) + 1);
     strcpy(new_node->key, key);
     new_node->value = value;
@@ -69,7 +66,7 @@ static struct node *node_create(const char *key, void *value)
     new_node->height = 0;
     return new_node;
 }
-static short get_height(struct node *root)
+static short get_height(struct node* root)
 {
     if (root == NULL) {
         return -1;
@@ -77,7 +74,7 @@ static short get_height(struct node *root)
 
     return root->height;
 }
-static void height_update(struct node *root)
+static void height_update(struct node* root)
 {
     if (root == NULL) {
         return;
@@ -93,7 +90,7 @@ static void height_update(struct node *root)
     }
     root->height = height;
 }
-static void rotate_left(struct node **root)
+static void rotate_left(struct node** root)
 {
     struct node* new_root = (*root)->right;
     (*root)->right = new_root->left;
@@ -103,7 +100,7 @@ static void rotate_left(struct node **root)
     height_update((*root)->left);
     height_update(*root);
 }
-static void rotate_right(struct node **root)
+static void rotate_right(struct node** root)
 {
     struct node* new_root = (*root)->left;
     (*root)->left = new_root->right;
@@ -113,7 +110,7 @@ static void rotate_right(struct node **root)
     height_update((*root)->right);
     height_update(*root);
 }
-static void rebalance(struct node **root)
+static void rebalance(struct node** root)
 {
     if ((*root) == NULL) {
         return;
@@ -145,22 +142,18 @@ static void rebalance(struct node **root)
         }
     }
 }
-static void insert(struct node **root, const char *key, void *value)
+static void insert(struct node** root, const char* key, void* value)
 {
-    int cmp =strcmp(key, (*root)->key);
-    if(cmp == 0)
-    {
-        (*root)->value = value;//change later depending on symtable imple
+    int cmp = strcmp(key, (*root)->key);
+    if (cmp == 0) {
+        (*root)->value = value; // change later depending on symtable imple
         return;
-    }
-    else if(cmp > 0)//insert right
+    } else if (cmp > 0) // insert right
     {
         if ((*root)->right != NULL) // if not null, go deeper
         {
             insert(&((*root)->right), key, value);
-        }                
-        else
-        {
+        } else {
             struct node* new_node = node_create(key, value);
             (*root)->right = new_node;
         }
@@ -169,9 +162,7 @@ static void insert(struct node **root, const char *key, void *value)
         if ((*root)->left != NULL) // if not null, go deeper
         {
             insert(&((*root)->left), key, value);
-        }                
-        else
-        {
+        } else {
             struct node* new_node = node_create(key, value);
             (*root)->left = new_node;
         }
@@ -201,12 +192,10 @@ struct bst* bst_init(void)
 }
 void delete_roots(struct node* root, bst_value_free free_value)
 {
-    if(root->left != NULL)
-    {
+    if (root->left != NULL) {
         delete_roots(root->left, free_value);
     }
-    if(root->right != NULL)
-    {
+    if (root->right != NULL) {
         delete_roots(root->right, free_value);
     }
     if (root->value != NULL && free_value != NULL) {
