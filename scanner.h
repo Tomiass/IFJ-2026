@@ -1,10 +1,10 @@
 // authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
 
-#include <stdio.h>
-#include <stdbool.h>
 #include <ctype.h>
+#include <stdbool.h>
+#include <stdio.h>
 
-typedef enum{
+typedef enum {
     TOKEN_TYPE_EMPTY,
 
     TOKEN_TYPE_INT,
@@ -23,7 +23,7 @@ typedef enum{
 
     TOKEN_TYPE_COMMA,
 
-    TOKEN_TYPE_LT,  // <
+    TOKEN_TYPE_LT, // <
     TOKEN_TYPE_LTE, // <=
     TOKEN_TYPE_GT,
     TOKEN_TYPE_GTE,
@@ -31,16 +31,15 @@ typedef enum{
     TOKEN_TYPE_EQ, //==
     TOKEN_TYPE_ASSIGN, // =
     TOKEN_TYPE_NEQ,
-    
+
     TOKEN_TYPE_MEQ,
 
     TOKEN_TYPE_KEYWORD,
     TOKEN_TYPE_IDENTIFIER,
-    
 
-}TokenType;
+} TokenType;
 
-typedef enum{
+typedef enum {
     KEYWORD_EMPTY,
 
     KEYWORD_IF,
@@ -61,7 +60,7 @@ typedef enum{
     KEYWORD_UNIT,
     KEYWORD_VAL,
     KEYWORD_VAR,
-    
+
     KEYWORD_BOOL,
     KEYWORD_CASE,
     KEYWORD_CLASS,
@@ -70,9 +69,9 @@ typedef enum{
     KEYWORD_LIST,
     KEYWORD_MATCH,
     KEYWORD_TYPE,
-}Keyword;
+} Keyword;
 
-typedef enum{
+typedef enum {
     SCANNER_STATE_START,
     SCANNER_STATE_FALSE,
 
@@ -81,7 +80,7 @@ typedef enum{
     SCANNER_STATE_DOUBLE,
     SCANNER_STATE_DOUBLE_EXP,
     SCANNER_STATE_UNIT,
-    
+
     SCANNER_STATE_STRING_OR_KEYWORD,
     SCANNER_STATE_KEYWORD,
     SCANNER_STATE_STRING_BLOCK,
@@ -99,14 +98,14 @@ typedef enum{
     SCANNER_STATE_ESCAPE_NEWLINE,
     SCANNER_STATE_ESCAPE_TAB,
     SCANNER_STATE_ESCAPE_APOSTROPHE,
-    SCANNER_STATE_ESCAPE_R,                 //TODO premenovat
+    SCANNER_STATE_ESCAPE_R, // TODO premenovat
 
     SCANNER_STATE_BRACKET_L,
-}ScannerState;
+} ScannerState;
 
 typedef struct {
     TokenType type;
     char* string;
     Keyword keyword;
-}Token;
-void scanner_get_token(Token *token);
+} Token;
+void scanner_get_token(Token* token);
