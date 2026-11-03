@@ -32,11 +32,6 @@ static void delete_roots(struct node *root);//deletes all nodes in the tree
 static void *search(struct node *root, char *key);//searches for a value inside avl tree
 static struct node *node_create(char *key, void *value);//creates new node with key and value
 
-//implemmentation
-int main(void)
-{
-    return 0;
-}
 static void *search(struct node *root, char *key)
 {
     if(root == NULL)
