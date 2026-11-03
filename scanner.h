@@ -1,39 +1,45 @@
-/**
- * @file scanner.h
- * @brief Header file for lexical analysis
- * @author Miroslav Mázik (xmazikm00)
- */
+// authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
 
-#include <stdio.h>
+#include <ctype.h>
 #include <stdbool.h>
+#include <stdio.h>
 
-typedef enum{
+typedef enum {
     TOKEN_TYPE_EMPTY,
 
     TOKEN_TYPE_INT,
     TOKEN_TYPE_DOUBLE,
+    TOKEN_TYPE_UNIT,
 
     TOKEN_TYPE_STRING,
+    TOKEN_TYPE_STRING_BLOCK,
+    TOKEN_TYPE_LPAREN,
+    TOKEN_TYPE_RPAREN,
 
     TOKEN_TYPE_PLUS,
     TOKEN_TYPE_MINUS,
     TOKEN_TYPE_MUL,
     TOKEN_TYPE_DIV,
 
-    TOKEN_TYPE_L,
+    TOKEN_TYPE_COMMA,
+
+    TOKEN_TYPE_LT, // <
+    TOKEN_TYPE_LTE, // <=
+    TOKEN_TYPE_GT,
+    TOKEN_TYPE_GTE,
     TOKEN_TYPE_M,
-    TOKEN_TYPE_EQ,
+    TOKEN_TYPE_EQ, //==
+    TOKEN_TYPE_ASSIGN, // =
     TOKEN_TYPE_NEQ,
-    TOKEN_TYPE_LEQ,
+
     TOKEN_TYPE_MEQ,
 
     TOKEN_TYPE_KEYWORD,
     TOKEN_TYPE_IDENTIFIER,
-    TOKEN_TYPE_COMMENTARY,
 
-}TokenType;
+} TokenType;
 
-typedef enum{
+typedef enum {
     KEYWORD_EMPTY,
 
     KEYWORD_IF,
@@ -54,7 +60,7 @@ typedef enum{
     KEYWORD_UNIT,
     KEYWORD_VAL,
     KEYWORD_VAR,
-    
+
     KEYWORD_BOOL,
     KEYWORD_CASE,
     KEYWORD_CLASS,
@@ -63,9 +69,9 @@ typedef enum{
     KEYWORD_LIST,
     KEYWORD_MATCH,
     KEYWORD_TYPE,
-}Keyword;
+} Keyword;
 
-typedef enum{
+typedef enum {
     SCANNER_STATE_START,
     SCANNER_STATE_FALSE,
 
@@ -74,8 +80,9 @@ typedef enum{
     SCANNER_STATE_DOUBLE,
     SCANNER_STATE_DOUBLE_EXP,
     SCANNER_STATE_UNIT,
-    
+
     SCANNER_STATE_STRING_OR_KEYWORD,
+    SCANNER_STATE_KEYWORD,
     SCANNER_STATE_STRING_BLOCK,
     SCANNER_STATE_STRING_IN_APOSTROPHES,
     SCANNER_STATE_IDENTIFIER,
@@ -91,13 +98,14 @@ typedef enum{
     SCANNER_STATE_ESCAPE_NEWLINE,
     SCANNER_STATE_ESCAPE_TAB,
     SCANNER_STATE_ESCAPE_APOSTROPHE,
-    SCANNER_STATE_ESCAPE_R,                 //TODO premenovat
+    SCANNER_STATE_ESCAPE_R, // TODO premenovat
 
     SCANNER_STATE_BRACKET_L,
-}ScannerState;
+} ScannerState;
 
 typedef struct {
     TokenType type;
-    char *string;
+    char* string;
     Keyword keyword;
-}Token;
+} Token;
+void scanner_get_token(Token* token);
