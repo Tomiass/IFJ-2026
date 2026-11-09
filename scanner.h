@@ -106,7 +106,7 @@ typedef struct {
     TokenType type;
     char* string;
     Keyword keyword;
-    
+    int line;
 } Token;
 
 void scanner_get_token(Token* token);
