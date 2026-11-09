@@ -1,7 +1,14 @@
 // authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
 
+#include <ctype.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
 #include "scanner.h"
-#include "dynstring.c"
+#include "dynstring.h"
+#include "error.h"
 
 FILE* source_file = NULL;
 Token token;
@@ -238,7 +245,7 @@ void scanner_get_token(Token* token)
             } else if (c == '\t') // lexical error 1
             {
                 if (start_of_line)
-                    exit(1);
+                    error_exit(ERR_LEXICAL, "tab in indentation");
                 break;
             } else if (c == ' ') {
                 break;
@@ -310,7 +317,7 @@ void scanner_get_token(Token* token)
                         before_c = c;
                     }
                     if (!is_closed)
-                        exit(1); // neuzavreny
+                        error_exit(ERR_LEXICAL, "block comment not closed");
                     continue;
 
                 } else // neni komentar, pouze deleni
@@ -351,6 +358,7 @@ void scanner_get_token(Token* token)
                 }
                 break;
             }
+            break;
 
         case SCANNER_STATE_STRING_IN_APOSTROPHES: {
 
@@ -369,42 +377,42 @@ void scanner_get_token(Token* token)
                     free(str);
 
                     scanner_active = false;
-                    exit(1); // lexical error 1
+                    error_exit(ERR_LEXICAL, "new line inside of a string");
                 } else if (c == '\\') {
                     char next_c = fgetc(source_file);
 
                     if (next_c == '\\') {
-                        dyn_string(&str, '\\');
+                        append_char_to_string(&str, '\\');
                         continue;
                     } else if (next_c == '"') {
-                        dyn_string(&str, '\"');
+                        append_char_to_string(&str, '\"');
                         continue;
                     }
 
                     else if (next_c == 't') {
-                        dyn_string(&str, '\t');
+                        append_char_to_string(&str, '\t');
                         continue;
                     } else if (next_c == 'n') {
-                        dyn_string(&str, '\n');
+                        append_char_to_string(&str, '\n');
                         continue;
                     } else if (next_c == 'r') {
-                        dyn_string(&str, '\r');
+                        append_char_to_string(&str, '\r');
                         continue;
                     } else {
 
                         free(str);
                         scanner_active = false;
-                        exit(1);
+                        error_exit(ERR_LEXICAL, "unknown symbol after '\\'");
                         break;
                     }
                 }
-                dyn_string(&str, c); // normalni char
+                append_char_to_string(&str, c); // normalni char
             }
             if (c == EOF) {
 
                 free(str);
                 scanner_active = false;
-                exit(1); // lexical error 1
+                error_exit(ERR_LEXICAL, "unfinished string");
             }
 
             break;
@@ -421,21 +429,21 @@ void scanner_get_token(Token* token)
             while ((c = fgetc(source_file)) != EOF) {
                 if (isdigit(c) || c == '_') {
 
-                    dyn_string(&num, c);
+                    append_char_to_string(&num, c);
                 } else if (c == 'd' || c == 'D') {
                     is_double = true;
-                    dyn_string(&num, c);
+                    append_char_to_string(&num, c);
                 } else if (c == '.') {
                     is_double = true;
-                    dyn_string(&num, c);
+                    append_char_to_string(&num, c);
                 } else if (c == 'e' || c == 'E') {
                     is_double = true;
-                    dyn_string(&num, c);
+                    append_char_to_string(&num, c);
 
                     int next_c = fgetc(source_file);
                     if (next_c == '+' || next_c == '-' || (isdigit(next_c))) // znamenko
                     {
-                        dyn_string(&num, next_c);
+                        append_char_to_string(&num, next_c);
                     } else
                         ungetc(next_c, source_file);
                 } else {
@@ -464,7 +472,7 @@ void scanner_get_token(Token* token)
             ungetc(c, source_file); // priprava pro while
 
             while ((c = fgetc(source_file)) != EOF && (isalnum(c) || c == '_')) {
-                dyn_string(&word, c);
+                append_char_to_string(&word, c);
             }
             ungetc(c, source_file); // vrartime \0
 
@@ -491,14 +499,14 @@ void scanner_get_token(Token* token)
                     break;
                 }
                 if (before_before_c != 0)
-                    dyn_string(&str2, before_before_c);
+                    append_char_to_string(&str2, before_before_c);
                 before_before_c = before_c; // automaticky si to posune bez dalsiho fgetc
                 before_c = c;
             }
             if (before_before_c != 0)
-                dyn_string(&str2, before_before_c);
+                append_char_to_string(&str2, before_before_c);
             if (before_c != 0)
-                dyn_string(&str2, before_c);
+                append_char_to_string(&str2, before_c);
 
             if (!is_closed) // spatne ukonceni
             {
