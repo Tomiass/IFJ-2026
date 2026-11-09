@@ -3,17 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-void dyn_string(char** string, char c)
+#include "dynstring.h"
+#include "common.h"
+
+void append_char_to_string(char** string, char c)
 {
-
     size_t length = strlen(*string);
-    char* temp = realloc(*string, length + 2);
-    if (temp == NULL) {
-        free(*string);
-        exit(1);
-    }
-
-    *string = temp;
+    *string = safe_realloc(*string, length + 2);
     (*string)[length] = c;
     (*string)[length + 1] = '\0';
 }

@@ -1,8 +1,5 @@
 // authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
 
-#include <ctype.h>
-#include <stdbool.h>
-#include <stdio.h>
 
 typedef enum {
     TOKEN_TYPE_EMPTY,
