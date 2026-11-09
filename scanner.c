@@ -11,16 +11,15 @@
 #include "error.h"
 
 FILE* source_file = NULL;
-Token token;
 
-void scanner_token_init(Token* token)
+static void scanner_token_init(Token* token)
 {
     token->type = TOKEN_TYPE_EMPTY;
     token->keyword = KEYWORD_EMPTY;
     token->string = "";
 }
 
-bool is_keyword(Token* token, char* string)
+static bool is_keyword(Token* token, char* string)
 {
 
     if (strcmp(string, "do") == 0) {
@@ -138,7 +137,7 @@ bool is_keyword(Token* token, char* string)
     return false;
 }
 
-bool is_operator(char c, FILE* source_file, Token* token)
+static bool is_operator(int c, Token* token)
 {
 
     switch (c) {
@@ -156,7 +155,7 @@ bool is_operator(char c, FILE* source_file, Token* token)
              token->type = TOKEN_TYPE_DIV;
              return true;*/
     case '=': {
-        char next_c = fgetc(source_file);
+        int next_c = fgetc(source_file);
         if (next_c == '=')
             token->type = TOKEN_TYPE_EQ;
         else {
@@ -166,7 +165,7 @@ bool is_operator(char c, FILE* source_file, Token* token)
         return true;
     }
     case '!': {
-        char next_c = fgetc(source_file);
+        int next_c = fgetc(source_file);
         if (next_c == '=') {
             token->type = TOKEN_TYPE_NEQ;
         }
@@ -174,7 +173,7 @@ bool is_operator(char c, FILE* source_file, Token* token)
         return true;
     }
     case '<': {
-        char next_c = fgetc(source_file);
+        int next_c = fgetc(source_file);
         if (next_c == '=') {
             token->type = TOKEN_TYPE_LTE;
         } else {
@@ -184,7 +183,7 @@ bool is_operator(char c, FILE* source_file, Token* token)
         return true;
     }
     case '>': {
-        char next_c = fgetc(source_file);
+        int next_c = fgetc(source_file);
         if (next_c == '=') {
             token->type = TOKEN_TYPE_GTE;
         } else {
@@ -219,7 +218,7 @@ void scanner_get_token(Token* token)
     ScannerState scanner_state = SCANNER_STATE_START;
 
     while (scanner_active) {
-        char c = fgetc(source_file);
+        int c = fgetc(source_file);
 
         switch (scanner_state) {
         case SCANNER_STATE_START:
@@ -257,7 +256,7 @@ void scanner_get_token(Token* token)
                 ungetc(c, source_file);
                 scanner_state = SCANNER_STATE_IDENTIFIER;
                 break;
-            } else if (is_operator(c, source_file, token)) // operators
+            } else if (is_operator(c, token)) // operators
             {
                 start_of_line = false;
                 scanner_active = false;
@@ -269,7 +268,7 @@ void scanner_get_token(Token* token)
                 break;
             } else if (c == '(') {
                 start_of_line = false;
-                char next_c = fgetc(source_file);
+                int next_c = fgetc(source_file);
                 if (next_c == ')') {
 
                     token->type = TOKEN_TYPE_UNIT;
@@ -289,7 +288,7 @@ void scanner_get_token(Token* token)
             } else if (c == '/') // commmentary or operator
             {
                 start_of_line = false;
-                char next_c = fgetc(source_file);
+                int next_c = fgetc(source_file);
                 if (next_c == '/') {
                     while ((c = fgetc(source_file)) != '\n' && c != EOF) {
                         // jenom ignoruje obsah komentare
@@ -302,7 +301,7 @@ void scanner_get_token(Token* token)
                 }
 
                 else if (next_c == '*') {
-                    char before_c = 0;
+                    int before_c = 0;
                     bool is_closed = false;
 
                     while ((c = fgetc(source_file)) != EOF) {
@@ -337,10 +336,10 @@ void scanner_get_token(Token* token)
             } else if (c == '"') {
                 start_of_line = false;
                 ungetc(c, source_file);
-                char next_c = fgetc(source_file);
+                int next_c = fgetc(source_file);
                 if (next_c == '"') {
                     ungetc(next_c, source_file);
-                    char next_next_c = fgetc(source_file);
+                    int next_next_c = fgetc(source_file);
                     if (next_next_c == '"') {
                         ungetc(c, source_file);
                         scanner_state = SCANNER_STATE_STRING_BLOCK; // 3 uvozovky => string block
@@ -362,9 +361,7 @@ void scanner_get_token(Token* token)
 
         case SCANNER_STATE_STRING_IN_APOSTROPHES: {
 
-            char* str = malloc(1);
-            if (str == NULL)
-                return;
+            char* str = safe_malloc(1);
             str[0] = '\0';
 
             while ((c = fgetc(source_file)) != EOF) {
@@ -379,7 +376,7 @@ void scanner_get_token(Token* token)
                     scanner_active = false;
                     error_exit(ERR_LEXICAL, "new line inside of a string");
                 } else if (c == '\\') {
-                    char next_c = fgetc(source_file);
+                    int next_c = fgetc(source_file);
 
                     if (next_c == '\\') {
                         append_char_to_string(&str, '\\');
@@ -419,9 +416,7 @@ void scanner_get_token(Token* token)
         }
         case SCANNER_STATE_INT_OR_DOUBLE: {
             bool is_double = false;
-            char* num = malloc(1);
-            if (num == NULL)
-                return;
+            char* num = safe_malloc(1);
             num[0] = '\0';
 
             ungetc(c, source_file);
@@ -464,9 +459,7 @@ void scanner_get_token(Token* token)
 
         case SCANNER_STATE_IDENTIFIER: {
 
-            char* word = malloc(1);
-            if (word == NULL)
-                return;
+            char* word = safe_malloc(1);
             word[0] = '\0';
 
             ungetc(c, source_file); // priprava pro while
@@ -484,9 +477,7 @@ void scanner_get_token(Token* token)
             break;
         }
         case SCANNER_STATE_STRING_BLOCK: {
-            char* str2 = malloc(1);
-            if (str2 == NULL)
-                return;
+            char* str2 = safe_malloc(1);
             str2[0] = '\0';
 
             char before_c = 0;
