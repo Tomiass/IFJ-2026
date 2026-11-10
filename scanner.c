@@ -386,6 +386,7 @@ void scanner_get_token(Token* token)
 
                 else if (next_c == '*') {
                     int before_c = 0;
+                    int depth = 1;
                     bool is_closed = false;
 
                     while ((c = scanner_fgetc()) != EOF) {
@@ -393,9 +394,20 @@ void scanner_get_token(Token* token)
                             start_of_line = true;
                         }
 
+                        if (before_c == '/' && c == '*') {
+                            depth++;
+                            before_c = 0;
+                            continue;
+                        }
                         if (before_c == '*' && c == '/') {
-                            is_closed = true;
-                            break;
+                            depth--;
+                            before_c = 0;
+
+                            if (depth == 0) {
+                                is_closed = true;
+                                break;
+                            }
+                            continue;
                         }
                         before_c = c;
                     }
