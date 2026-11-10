@@ -13,6 +13,6 @@ enum {
     ERR_INTERNAL = 99,
 };
 
-void error_exit(int code, const char *fmt, ...);
+void error_exit(int code, const char* fmt, ...);
 
 #endif

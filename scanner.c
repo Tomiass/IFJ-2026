@@ -3,24 +3,103 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
+#include <string.h>
 
-#include "scanner.h"
+#include "common.h"
 #include "dynstring.h"
 #include "error.h"
+#include "scanner.h"
 
 FILE* source_file = NULL;
-Token token;
 
-void scanner_token_init(Token* token)
+static Token peek_token;
+static bool peeked = false;
+static int current_line = 1;
+static bool start_of_line = true;
+
+static int scanner_fgetc(void)
+{
+    int c = fgetc(source_file);
+    if (c == '\n') {
+        current_line++;
+    }
+    return c;
+}
+
+static void scanner_ungetc(int c)
+{
+    if (c == EOF) {
+        return;
+    }
+    if (c == '\n') {
+        current_line--;
+    }
+    ungetc(c, source_file);
+}
+
+static void scanner_token_init(Token* token)
 {
     token->type = TOKEN_TYPE_EMPTY;
     token->keyword = KEYWORD_EMPTY;
-    token->string = "";
+    token->string = NULL;
+    token->line = current_line;
 }
 
-bool is_keyword(Token* token, char* string)
+static size_t consume_digits(const char** ptr)
+{
+    const char* str = *ptr;
+    size_t digit_count = 0;
+
+    while (isdigit((unsigned char)*str)) {
+        digit_count++;
+        str++;
+
+        if (*str == '_' && isdigit((unsigned char)str[1])) {
+            str++;
+        }
+    }
+
+    *ptr = str;
+    return digit_count;
+}
+
+static bool is_valid_number(const char* str, bool is_double)
+{
+    bool starts_with_zero = (*str == '0');
+    size_t int_digits = consume_digits(&str);
+
+    if (!is_double && starts_with_zero && int_digits > 1) {
+        return false;
+    }
+
+    if (*str == '.') {
+        str++;
+        if (consume_digits(&str) == 0) {
+            return false;
+        }
+    } else if (int_digits == 0) {
+        return false;
+    }
+
+    if (*str == 'e' || *str == 'E') {
+        str++;
+        if (*str == '+' || *str == '-') {
+            str++;
+        }
+        if (consume_digits(&str) == 0) {
+            return false;
+        }
+    }
+
+    if (*str == 'd' || *str == 'D') {
+        str++;
+    }
+
+    return *str == '\0';
+}
+
+static bool is_keyword(Token* token, char* string)
 {
 
     if (strcmp(string, "do") == 0) {
@@ -138,7 +217,7 @@ bool is_keyword(Token* token, char* string)
     return false;
 }
 
-bool is_operator(char c, FILE* source_file, Token* token)
+static bool is_operator(int c, Token* token)
 {
 
     switch (c) {
@@ -156,39 +235,40 @@ bool is_operator(char c, FILE* source_file, Token* token)
              token->type = TOKEN_TYPE_DIV;
              return true;*/
     case '=': {
-        char next_c = fgetc(source_file);
+        int next_c = scanner_fgetc();
         if (next_c == '=')
             token->type = TOKEN_TYPE_EQ;
         else {
-            ungetc(next_c, source_file);
+            scanner_ungetc(next_c);
             token->type = TOKEN_TYPE_ASSIGN;
         }
         return true;
     }
     case '!': {
-        char next_c = fgetc(source_file);
+        int next_c = scanner_fgetc();
         if (next_c == '=') {
             token->type = TOKEN_TYPE_NEQ;
+        } else {
+            error_exit(ERR_LEXICAL, "line %d: '!' without '=' after it", current_line);
         }
-        ungetc(next_c, source_file);
         return true;
     }
     case '<': {
-        char next_c = fgetc(source_file);
+        int next_c = scanner_fgetc();
         if (next_c == '=') {
             token->type = TOKEN_TYPE_LTE;
         } else {
-            ungetc(next_c, source_file);
+            scanner_ungetc(next_c);
             token->type = TOKEN_TYPE_LT;
         }
         return true;
     }
     case '>': {
-        char next_c = fgetc(source_file);
+        int next_c = scanner_fgetc();
         if (next_c == '=') {
             token->type = TOKEN_TYPE_GTE;
         } else {
-            ungetc(next_c, source_file);
+            scanner_ungetc(next_c);
             token->type = TOKEN_TYPE_GT;
         }
         return true;
@@ -198,14 +278,14 @@ bool is_operator(char c, FILE* source_file, Token* token)
     }
 }
 
-void scanner_get_token(Token* token)
+static void scan_token(Token* token)
 {
     if (token == NULL) {
-        return; // error
+        error_exit(ERR_INTERNAL, "no token in scanner");
     }
 
     if (source_file == NULL) {
-        return; // error
+        error_exit(ERR_INTERNAL, "no input file in scanner");
     }
 
     // set default values for token
@@ -213,30 +293,29 @@ void scanner_get_token(Token* token)
 
     // ends scanner proccess
     bool scanner_active = true;
-    bool start_of_line = true;
 
     // initial scanner state
     ScannerState scanner_state = SCANNER_STATE_START;
 
     while (scanner_active) {
-        char c = fgetc(source_file);
+        int c = scanner_fgetc();
 
         switch (scanner_state) {
         case SCANNER_STATE_START:
             if (c == EOF) {
-                token->type = TOKEN_TYPE_EMPTY;
+                token->type = TOKEN_TYPE_EOF;
                 scanner_active = false;
                 break;
             }
 
-            else if (isdigit(c) || c == '-') {
+            else if (isdigit(c)) {
                 start_of_line = false;
-                ungetc(c, source_file);
+                scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_INT_OR_DOUBLE;
                 break;
             } else if (c == '.') {
                 start_of_line = false;
-                ungetc(c, source_file);
+                scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_INT_OR_DOUBLE;
                 break;
             } else if (c == '\n') {
@@ -245,7 +324,7 @@ void scanner_get_token(Token* token)
             } else if (c == '\t') // lexical error 1
             {
                 if (start_of_line)
-                    error_exit(ERR_LEXICAL, "tab in indentation");
+                    error_exit(ERR_LEXICAL, "line %d: tab in indentation", current_line);
                 break;
             } else if (c == ' ') {
                 break;
@@ -254,12 +333,27 @@ void scanner_get_token(Token* token)
             }
             if (isalpha(c) || c == '_') {
                 start_of_line = false;
-                ungetc(c, source_file);
+                scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_IDENTIFIER;
                 break;
-            } else if (is_operator(c, source_file, token)) // operators
+            } else if (is_operator(c, token)) // operators
             {
                 start_of_line = false;
+                scanner_active = false;
+                break;
+            } else if (c == ':') {
+                start_of_line = false;
+                token->type = TOKEN_TYPE_COLON;
+                scanner_active = false;
+                break;
+            } else if (c == ';') {
+                start_of_line = false;
+                token->type = TOKEN_TYPE_SEMICOLON;
+                scanner_active = false;
+                break;
+            } else if (c == '@') {
+                start_of_line = false;
+                token->type = TOKEN_TYPE_AT;
                 scanner_active = false;
                 break;
             } else if (c == ',') {
@@ -269,18 +363,9 @@ void scanner_get_token(Token* token)
                 break;
             } else if (c == '(') {
                 start_of_line = false;
-                char next_c = fgetc(source_file);
-                if (next_c == ')') {
-
-                    token->type = TOKEN_TYPE_UNIT;
-                    scanner_active = false;
-                    break;
-                } else {
-                    ungetc(next_c, source_file);
-                    token->type = TOKEN_TYPE_LPAREN;
-                    scanner_active = false;
-                    break;
-                }
+                token->type = TOKEN_TYPE_LPAREN;
+                scanner_active = false;
+                break;
             } else if (c == ')') {
                 start_of_line = false;
                 token->type = TOKEN_TYPE_RPAREN;
@@ -289,9 +374,9 @@ void scanner_get_token(Token* token)
             } else if (c == '/') // commmentary or operator
             {
                 start_of_line = false;
-                char next_c = fgetc(source_file);
+                int next_c = scanner_fgetc();
                 if (next_c == '/') {
-                    while ((c = fgetc(source_file)) != '\n' && c != EOF) {
+                    while ((c = scanner_fgetc()) != '\n' && c != EOF) {
                         // jenom ignoruje obsah komentare
                         // fprintf(stderr, "Skip");
                     }
@@ -302,27 +387,39 @@ void scanner_get_token(Token* token)
                 }
 
                 else if (next_c == '*') {
-                    char before_c = 0;
+                    int before_c = 0;
+                    int depth = 1;
                     bool is_closed = false;
 
-                    while ((c = fgetc(source_file)) != EOF) {
+                    while ((c = scanner_fgetc()) != EOF) {
                         if (c == '\n') {
                             start_of_line = true;
                         }
 
+                        if (before_c == '/' && c == '*') {
+                            depth++;
+                            before_c = 0;
+                            continue;
+                        }
                         if (before_c == '*' && c == '/') {
-                            is_closed = true;
-                            break;
+                            depth--;
+                            before_c = 0;
+
+                            if (depth == 0) {
+                                is_closed = true;
+                                break;
+                            }
+                            continue;
                         }
                         before_c = c;
                     }
                     if (!is_closed)
-                        error_exit(ERR_LEXICAL, "block comment not closed");
+                        error_exit(ERR_LEXICAL, "line %d: block comment not closed", current_line);
                     continue;
 
                 } else // neni komentar, pouze deleni
                 {
-                    ungetc(next_c, source_file);
+                    scanner_ungetc(next_c);
                     token->type = TOKEN_TYPE_DIV;
                     scanner_active = false;
                     break;
@@ -336,38 +433,37 @@ void scanner_get_token(Token* token)
                 break;
             } else if (c == '"') {
                 start_of_line = false;
-                ungetc(c, source_file);
-                char next_c = fgetc(source_file);
+                int next_c = scanner_fgetc();
                 if (next_c == '"') {
-                    ungetc(next_c, source_file);
-                    char next_next_c = fgetc(source_file);
+                    int next_next_c = scanner_fgetc();
                     if (next_next_c == '"') {
-                        ungetc(c, source_file);
                         scanner_state = SCANNER_STATE_STRING_BLOCK; // 3 uvozovky => string block
-
                     } else {
-                        ungetc(next_next_c, source_file); // 2 uvozovky
-                        ungetc(next_c, source_file);
-                        scanner_state = SCANNER_STATE_STRING_IN_APOSTROPHES;
+                        scanner_ungetc(next_next_c); // 2 uvozovky
+                        char* str = safe_malloc(1);
+                        str[0] = '\0';
+                        token->type = TOKEN_TYPE_STRING;
+                        token->string = str;
+                        scanner_active = false;
                     }
 
                 } else // jedna uvozovka
                 {
-                    ungetc(next_c, source_file);
+                    scanner_ungetc(next_c);
                     scanner_state = SCANNER_STATE_STRING_IN_APOSTROPHES;
                 }
                 break;
+            } else {
+                error_exit(ERR_LEXICAL, "line %d: unknown char '%c'", current_line, c);
             }
             break;
 
         case SCANNER_STATE_STRING_IN_APOSTROPHES: {
-
-            char* str = malloc(1);
-            if (str == NULL)
-                return;
+            scanner_ungetc(c);
+            char* str = safe_malloc(1);
             str[0] = '\0';
 
-            while ((c = fgetc(source_file)) != EOF) {
+            while ((c = scanner_fgetc()) != EOF) {
                 if (c == '"') {
                     token->type = TOKEN_TYPE_STRING;
                     token->string = str;
@@ -377,9 +473,9 @@ void scanner_get_token(Token* token)
                     free(str);
 
                     scanner_active = false;
-                    error_exit(ERR_LEXICAL, "new line inside of a string");
+                    error_exit(ERR_LEXICAL, "line %d: new line inside of a string", current_line);
                 } else if (c == '\\') {
-                    char next_c = fgetc(source_file);
+                    int next_c = scanner_fgetc();
 
                     if (next_c == '\\') {
                         append_char_to_string(&str, '\\');
@@ -402,7 +498,7 @@ void scanner_get_token(Token* token)
 
                         free(str);
                         scanner_active = false;
-                        error_exit(ERR_LEXICAL, "unknown symbol after '\\'");
+                        error_exit(ERR_LEXICAL, "line %d: unknown symbol after '\\'", current_line);
                         break;
                     }
                 }
@@ -412,21 +508,19 @@ void scanner_get_token(Token* token)
 
                 free(str);
                 scanner_active = false;
-                error_exit(ERR_LEXICAL, "unfinished string");
+                error_exit(ERR_LEXICAL, "line %d: unfinished string", current_line);
             }
 
             break;
         }
         case SCANNER_STATE_INT_OR_DOUBLE: {
             bool is_double = false;
-            char* num = malloc(1);
-            if (num == NULL)
-                return;
+            char* num = safe_malloc(1);
             num[0] = '\0';
 
-            ungetc(c, source_file);
+            scanner_ungetc(c);
 
-            while ((c = fgetc(source_file)) != EOF) {
+            while ((c = scanner_fgetc()) != EOF) {
                 if (isdigit(c) || c == '_') {
 
                     append_char_to_string(&num, c);
@@ -440,16 +534,21 @@ void scanner_get_token(Token* token)
                     is_double = true;
                     append_char_to_string(&num, c);
 
-                    int next_c = fgetc(source_file);
+                    int next_c = scanner_fgetc();
                     if (next_c == '+' || next_c == '-' || (isdigit(next_c))) // znamenko
                     {
                         append_char_to_string(&num, next_c);
                     } else
-                        ungetc(next_c, source_file);
+                        scanner_ungetc(next_c);
                 } else {
-                    ungetc(c, source_file);
+                    scanner_ungetc(c);
                     break;
                 }
+            }
+            if (!is_valid_number(num, is_double)) {
+                free(num);
+                scanner_active = false;
+                error_exit(ERR_LEXICAL, "line %d: wrong number format", current_line);
             }
             if (is_double) {
                 token->type = TOKEN_TYPE_DOUBLE;
@@ -464,17 +563,15 @@ void scanner_get_token(Token* token)
 
         case SCANNER_STATE_IDENTIFIER: {
 
-            char* word = malloc(1);
-            if (word == NULL)
-                return;
+            char* word = safe_malloc(1);
             word[0] = '\0';
 
-            ungetc(c, source_file); // priprava pro while
+            scanner_ungetc(c); // priprava pro while
 
-            while ((c = fgetc(source_file)) != EOF && (isalnum(c) || c == '_')) {
+            while ((c = scanner_fgetc()) != EOF && (isalnum(c) || c == '_')) {
                 append_char_to_string(&word, c);
             }
-            ungetc(c, source_file); // vrartime \0
+            scanner_ungetc(c); // vrartime \0
 
             if (is_keyword(token, word))
                 free(word); // automaticky nastavi data tokenu
@@ -484,36 +581,28 @@ void scanner_get_token(Token* token)
             break;
         }
         case SCANNER_STATE_STRING_BLOCK: {
-            char* str2 = malloc(1);
-            if (str2 == NULL)
-                return;
+            scanner_ungetc(c);
+            char* str2 = safe_malloc(1);
             str2[0] = '\0';
 
             char before_c = 0;
             char before_before_c = 0;
             bool is_closed = false;
 
-            while ((c = fgetc(source_file)) != EOF) {
+            while ((c = scanner_fgetc()) != EOF) {
                 if (c == '"' && before_c == '"' && before_before_c == '"') {
                     is_closed = true;
                     break;
                 }
                 if (before_before_c != 0)
                     append_char_to_string(&str2, before_before_c);
-                before_before_c = before_c; // automaticky si to posune bez dalsiho fgetc
+                before_before_c = before_c; // automaticky si to posune bez dalsiho scanner_fgetc
                 before_c = c;
             }
-            if (before_before_c != 0)
-                append_char_to_string(&str2, before_before_c);
-            if (before_c != 0)
-                append_char_to_string(&str2, before_c);
-
             if (!is_closed) // spatne ukonceni
             {
                 free(str2);
-                // lex chyba 1
-                scanner_active = false;
-                break;
+                error_exit(ERR_LEXICAL, "line %d: unfinished string", current_line);
             }
             token->type = TOKEN_TYPE_STRING_BLOCK;
             token->string = str2;
@@ -525,4 +614,30 @@ void scanner_get_token(Token* token)
             break;
         }
     }
+    token->line = current_line;
+}
+
+const Token* scanner_peek_token(void)
+{
+    if (!peeked) {
+        scan_token(&peek_token);
+        peeked = true;
+    }
+    return &peek_token;
+}
+
+void scanner_get_token(Token* token)
+{
+    if (peeked) {
+        *token = peek_token;
+        peeked = false;
+    } else {
+        scan_token(token);
+    }
+}
+
+void token_free(Token* token)
+{
+    free(token->string);
+    token->string = NULL;
 }

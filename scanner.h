@@ -1,8 +1,10 @@
 // authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
-
+#ifndef SCANNER_H
+#define SCANNER_H
 
 typedef enum {
     TOKEN_TYPE_EMPTY,
+    TOKEN_TYPE_EOF,
 
     TOKEN_TYPE_INT,
     TOKEN_TYPE_DOUBLE,
@@ -19,6 +21,9 @@ typedef enum {
     TOKEN_TYPE_DIV,
 
     TOKEN_TYPE_COMMA,
+    TOKEN_TYPE_COLON,
+    TOKEN_TYPE_SEMICOLON,
+    TOKEN_TYPE_AT,
 
     TOKEN_TYPE_LT, // <
     TOKEN_TYPE_LTE, // <=
@@ -104,5 +109,11 @@ typedef struct {
     TokenType type;
     char* string;
     Keyword keyword;
+    int line;
 } Token;
+
 void scanner_get_token(Token* token);
+const Token* scanner_peek_token(void);
+void token_free(Token* token);
+
+#endif

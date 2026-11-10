@@ -3,8 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "dynstring.h"
 #include "common.h"
+#include "dynstring.h"
 
 void append_char_to_string(char** string, char c)
 {
