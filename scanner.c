@@ -14,6 +14,7 @@
 FILE* source_file = NULL;
 
 static int current_line = 1;
+static bool start_of_line = true;
 
 static int scanner_fgetc(void)
 {
@@ -226,11 +227,11 @@ static bool is_operator(int c, Token* token)
 void scanner_get_token(Token* token)
 {
     if (token == NULL) {
-        return; // error
+        error_exit(ERR_INTERNAL, "no token in scanner");
     }
 
     if (source_file == NULL) {
-        return; // error
+        error_exit(ERR_INTERNAL, "no input file in scanner");
     }
 
     // set default values for token
@@ -238,7 +239,6 @@ void scanner_get_token(Token* token)
 
     // ends scanner proccess
     bool scanner_active = true;
-    bool start_of_line = true;
 
     // initial scanner state
     ScannerState scanner_state = SCANNER_STATE_START;
@@ -367,19 +367,18 @@ void scanner_get_token(Token* token)
                 break;
             } else if (c == '"') {
                 start_of_line = false;
-                scanner_ungetc(c);
                 int next_c = scanner_fgetc();
                 if (next_c == '"') {
-                    scanner_ungetc(next_c);
                     int next_next_c = scanner_fgetc();
                     if (next_next_c == '"') {
-                        scanner_ungetc(c);
                         scanner_state = SCANNER_STATE_STRING_BLOCK; // 3 uvozovky => string block
-
                     } else {
                         scanner_ungetc(next_next_c); // 2 uvozovky
-                        scanner_ungetc(next_c);
-                        scanner_state = SCANNER_STATE_STRING_IN_APOSTROPHES;
+                        char* str = safe_malloc(1);
+                        str[0] = '\0';
+                        token->type = TOKEN_TYPE_STRING;
+                        token->string = str;
+                        scanner_active = false;
                     }
 
                 } else // jedna uvozovka
@@ -394,7 +393,7 @@ void scanner_get_token(Token* token)
             break;
 
         case SCANNER_STATE_STRING_IN_APOSTROPHES: {
-
+            scanner_ungetc(c);
             char* str = safe_malloc(1);
             str[0] = '\0';
 
@@ -511,6 +510,7 @@ void scanner_get_token(Token* token)
             break;
         }
         case SCANNER_STATE_STRING_BLOCK: {
+            scanner_ungetc(c);
             char* str2 = safe_malloc(1);
             str2[0] = '\0';
 
@@ -528,17 +528,10 @@ void scanner_get_token(Token* token)
                 before_before_c = before_c; // automaticky si to posune bez dalsiho scanner_fgetc
                 before_c = c;
             }
-            if (before_before_c != 0)
-                append_char_to_string(&str2, before_before_c);
-            if (before_c != 0)
-                append_char_to_string(&str2, before_c);
-
             if (!is_closed) // spatne ukonceni
             {
                 free(str2);
-                // lex chyba 1
-                scanner_active = false;
-                break;
+                error_exit(ERR_LEXICAL, "line %d: unfinished string", current_line);
             }
             token->type = TOKEN_TYPE_STRING_BLOCK;
             token->string = str2;
