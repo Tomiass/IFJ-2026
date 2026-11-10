@@ -44,6 +44,59 @@ static void scanner_token_init(Token* token)
     token->line = current_line;
 }
 
+static size_t consume_digits(const char** ptr)
+{
+    const char* str = *ptr;
+    size_t digit_count = 0;
+
+    while (isdigit((unsigned char)*str)) {
+        digit_count++;
+        str++;
+
+        if (*str == '_' && isdigit((unsigned char)str[1])) {
+            str++;
+        }
+    }
+
+    *ptr = str;
+    return digit_count;
+}
+
+static bool is_valid_number(const char* str, bool is_double)
+{
+    bool starts_with_zero = (*str == '0');
+    size_t int_digits = consume_digits(&str);
+
+    if (!is_double && starts_with_zero && int_digits > 1) {
+        return false;
+    }
+
+    if (*str == '.') {
+        str++;
+        if (consume_digits(&str) == 0) {
+            return false;
+        }
+    } else if (int_digits == 0) {
+        return false;
+    }
+
+    if (*str == 'e' || *str == 'E') {
+        str++;
+        if (*str == '+' || *str == '-') {
+            str++;
+        }
+        if (consume_digits(&str) == 0) {
+            return false;
+        }
+    }
+
+    if (*str == 'd' || *str == 'D') {
+        str++;
+    }
+
+    return *str == '\0';
+}
+
 static bool is_keyword(Token* token, char* string)
 {
 
@@ -477,6 +530,11 @@ void scanner_get_token(Token* token)
                     scanner_ungetc(c);
                     break;
                 }
+            }
+            if (!is_valid_number(num, is_double)) {
+                free(num);
+                scanner_active = false;
+                error_exit(ERR_LEXICAL, "line %d: wrong number format", current_line);
             }
             if (is_double) {
                 token->type = TOKEN_TYPE_DOUBLE;
