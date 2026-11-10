@@ -21,6 +21,9 @@ typedef enum {
     TOKEN_TYPE_DIV,
 
     TOKEN_TYPE_COMMA,
+    TOKEN_TYPE_COLON,
+    TOKEN_TYPE_SEMICOLON,
+    TOKEN_TYPE_AT,
 
     TOKEN_TYPE_LT, // <
     TOKEN_TYPE_LTE, // <=

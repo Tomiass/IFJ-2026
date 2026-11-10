@@ -193,7 +193,9 @@ static bool is_operator(int c, Token* token)
         if (next_c == '=') {
             token->type = TOKEN_TYPE_NEQ;
         }
-        scanner_ungetc(next_c);
+        else{
+            error_exit(ERR_LEXICAL, "line %d: '!' without '=' after it", current_line);
+        }
         return true;
     }
     case '<': {
@@ -247,12 +249,12 @@ void scanner_get_token(Token* token)
         switch (scanner_state) {
         case SCANNER_STATE_START:
             if (c == EOF) {
-                token->type = TOKEN_TYPE_EMPTY;
+                token->type = TOKEN_TYPE_EOF;
                 scanner_active = false;
                 break;
             }
 
-            else if (isdigit(c) || c == '-') {
+            else if (isdigit(c)) {
                 start_of_line = false;
                 scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_INT_OR_DOUBLE;
@@ -285,25 +287,31 @@ void scanner_get_token(Token* token)
                 start_of_line = false;
                 scanner_active = false;
                 break;
-            } else if (c == ',') {
+            } else if (c == ':') {
+                start_of_line = false;
+                token->type = TOKEN_TYPE_COLON;
+                scanner_active = false;
+                break;
+            } else if (c == ';') {
+                start_of_line = false;
+                token->type = TOKEN_TYPE_SEMICOLON;
+                scanner_active = false;
+                break;
+            } else if (c == '@') {
+                start_of_line = false;
+                token->type = TOKEN_TYPE_AT;
+                scanner_active = false;
+                break;
+             } else if (c == ',') {
                 start_of_line = false;
                 token->type = TOKEN_TYPE_COMMA;
                 scanner_active = false;
                 break;
             } else if (c == '(') {
                 start_of_line = false;
-                int next_c = scanner_fgetc();
-                if (next_c == ')') {
-
-                    token->type = TOKEN_TYPE_UNIT;
-                    scanner_active = false;
-                    break;
-                } else {
-                    scanner_ungetc(next_c);
-                    token->type = TOKEN_TYPE_LPAREN;
-                    scanner_active = false;
-                    break;
-                }
+                token->type = TOKEN_TYPE_LPAREN;
+                scanner_active = false;
+                break;
             } else if (c == ')') {
                 start_of_line = false;
                 token->type = TOKEN_TYPE_RPAREN;
@@ -380,6 +388,8 @@ void scanner_get_token(Token* token)
                     scanner_state = SCANNER_STATE_STRING_IN_APOSTROPHES;
                 }
                 break;
+            } else {
+                error_exit(ERR_LEXICAL, "line %d: unknown char '%c'", current_line, c);
             }
             break;
 
