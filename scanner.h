@@ -113,5 +113,7 @@ typedef struct {
 } Token;
 
 void scanner_get_token(Token* token);
+const Token* scanner_peek_token(void);
+void token_free(Token* token);
 
 #endif

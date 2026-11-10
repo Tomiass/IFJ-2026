@@ -13,6 +13,8 @@
 
 FILE* source_file = NULL;
 
+static Token peek_token;
+static bool peeked = false;
 static int current_line = 1;
 static bool start_of_line = true;
 
@@ -40,7 +42,7 @@ static void scanner_token_init(Token* token)
 {
     token->type = TOKEN_TYPE_EMPTY;
     token->keyword = KEYWORD_EMPTY;
-    token->string = "";
+    token->string = NULL;
     token->line = current_line;
 }
 
@@ -276,7 +278,7 @@ static bool is_operator(int c, Token* token)
     }
 }
 
-void scanner_get_token(Token* token)
+static void scan_token(Token* token)
 {
     if (token == NULL) {
         error_exit(ERR_INTERNAL, "no token in scanner");
@@ -613,4 +615,29 @@ void scanner_get_token(Token* token)
         }
     }
     token->line = current_line;
+}
+
+const Token* scanner_peek_token(void)
+{
+    if (!peeked) {
+        scan_token(&peek_token);
+        peeked = true;
+    }
+    return &peek_token;
+}
+
+void scanner_get_token(Token* token)
+{
+    if (peeked) {
+        *token = peek_token;
+        peeked = false;
+    } else {
+        scan_token(token);
+    }
+}
+
+void token_free(Token* token)
+{
+    free(token->string);
+    token->string = NULL;
 }
