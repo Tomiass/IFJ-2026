@@ -3,13 +3,13 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
+#include <string.h>
 
-#include "scanner.h"
+#include "common.h"
 #include "dynstring.h"
 #include "error.h"
-#include "common.h"
+#include "scanner.h"
 
 FILE* source_file = NULL;
 
@@ -193,8 +193,7 @@ static bool is_operator(int c, Token* token)
         int next_c = scanner_fgetc();
         if (next_c == '=') {
             token->type = TOKEN_TYPE_NEQ;
-        }
-        else{
+        } else {
             error_exit(ERR_LEXICAL, "line %d: '!' without '=' after it", current_line);
         }
         return true;
@@ -302,7 +301,7 @@ void scanner_get_token(Token* token)
                 token->type = TOKEN_TYPE_AT;
                 scanner_active = false;
                 break;
-             } else if (c == ',') {
+            } else if (c == ',') {
                 start_of_line = false;
                 token->type = TOKEN_TYPE_COMMA;
                 scanner_active = false;
