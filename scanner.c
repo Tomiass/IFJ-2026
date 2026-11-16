@@ -11,16 +11,51 @@
 #include "error.h"
 #include "scanner.h"
 
+#define MAX_INDENT_STACK_SIZE 256
+#define BUFFER_MAX 2
+
 FILE* source_file = NULL;
 
 static Token peek_token;
 static bool peeked = false;
 static int current_line = 1;
-static bool start_of_line = true;
+static bool line_is_empty = true;
+static bool at_line_start = true;
+
+static int indent_stack[MAX_INDENT_STACK_SIZE] = { 0 };
+static int indents_count = 1;
+static int dedents_remaining = 0;
+
+// to check comment only lines
+static int char_buffer[BUFFER_MAX];
+static int char_buffer_count = 0;
+
+static int indent_top(void)
+{
+    return indent_stack[indents_count - 1];
+}
+
+static void indent_push(int indent)
+{
+    if (indents_count == MAX_INDENT_STACK_SIZE) {
+        error_exit(ERR_INTERNAL, "line %d: indent stack size %d reached", current_line, MAX_INDENT_STACK_SIZE);
+    }
+
+    indent_stack[indents_count++] = indent;
+}
+
+static void indent_pop(void)
+{
+    if (indents_count <= 1) {
+        error_exit(ERR_INTERNAL, "line %d: indent stack popped base", current_line);
+    }
+
+    indents_count--;
+}
 
 static int scanner_fgetc(void)
 {
-    int c = fgetc(source_file);
+    int c = (char_buffer_count > 0) ? char_buffer[--char_buffer_count] : fgetc(source_file);
     if (c == '\n') {
         current_line++;
     }
@@ -32,10 +67,13 @@ static void scanner_ungetc(int c)
     if (c == EOF) {
         return;
     }
+    if (char_buffer_count == BUFFER_MAX) {
+        error_exit(ERR_INTERNAL, "line %d: char buffer is full", current_line);
+    }
     if (c == '\n') {
         current_line--;
     }
-    ungetc(c, source_file);
+    char_buffer[char_buffer_count++] = c;
 }
 
 static void scanner_token_init(Token* token)
@@ -278,6 +316,59 @@ static bool is_operator(int c, Token* token)
     }
 }
 
+// if real, sets token_type to indent/dedent
+static bool is_real_line(int* c, TokenType* token_type)
+{
+    int indent = 0;
+    bool t_seen = false;
+    *token_type = TOKEN_TYPE_EMPTY;
+
+    while (*c == ' ' || *c == '\t') {
+        if (*c == ' ') {
+            indent++;
+        } else {
+            t_seen = true;
+        }
+        *c = scanner_fgetc();
+    }
+
+    if (*c == '/') {
+        int next_c = scanner_fgetc();
+        if (next_c == '/') {
+            while ((*c = scanner_fgetc()) != '\n' && *c != EOF) { }
+            return false;
+        }
+        scanner_ungetc(next_c);
+    }
+
+    if (*c == '\n' || *c == EOF) {
+        return false;
+    }
+
+    if (t_seen) {
+        error_exit(ERR_LEXICAL, "line %d: \\t in indentation", current_line);
+    }
+
+    if (indent > indent_top()) {
+        indent_push(indent);
+        *token_type = TOKEN_TYPE_INDENT;
+    } else if (indent < indent_top()) {
+        int dedents = 0;
+        while (indent_top() > indent) {
+            indent_pop();
+            dedents++;
+        }
+
+        if (indent_top() != indent) {
+            error_exit(ERR_LEXICAL, "line %d: no matching indent(%d) on stack", current_line, indent);
+        }
+
+        dedents_remaining = dedents - 1;
+        *token_type = TOKEN_TYPE_DEDENT;
+    }
+    return true;
+}
+
 static void scan_token(Token* token)
 {
     if (token == NULL) {
@@ -291,6 +382,12 @@ static void scan_token(Token* token)
     // set default values for token
     scanner_token_init(token);
 
+    if (dedents_remaining > 0) {
+        dedents_remaining--;
+        token->type = TOKEN_TYPE_DEDENT;
+        return;
+    }
+
     // ends scanner proccess
     bool scanner_active = true;
 
@@ -303,86 +400,109 @@ static void scan_token(Token* token)
         switch (scanner_state) {
         case SCANNER_STATE_START:
             if (c == EOF) {
-                token->type = TOKEN_TYPE_EOF;
+                if (!line_is_empty) {
+                    token->type = TOKEN_TYPE_EOL;
+                    line_is_empty = true;
+                } else if (indent_top() > 0) {
+                    int dedents = 0;
+                    while (indent_top() > 0) {
+                        indent_pop();
+                        dedents++;
+                    }
+                    dedents_remaining = dedents - 1;
+                    token->type = TOKEN_TYPE_DEDENT;
+                } else {
+                    token->type = TOKEN_TYPE_EOF;
+                }
                 scanner_active = false;
                 break;
             }
 
-            else if (isdigit(c)) {
-                start_of_line = false;
+            if (at_line_start) {
+                TokenType indent_type;
+                if (!is_real_line(&c, &indent_type)) {
+                    break;
+                }
+
+                at_line_start = false;
+                scanner_ungetc(c);
+
+                if (indent_type != TOKEN_TYPE_EMPTY) {
+                    token->type = indent_type;
+                    scanner_active = false;
+                }
+                break;
+            }
+
+            if (c == ' ' || c == '\t') {
+                break;
+            } else if (c == '\n') {
+                if (!line_is_empty) {
+                    token->type = TOKEN_TYPE_EOL;
+                    line_is_empty = true;
+                    scanner_active = false;
+                }
+                at_line_start = true;
+                break;
+            } else if (isdigit(c)) {
+                line_is_empty = false;
                 scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_INT_OR_DOUBLE;
                 break;
             } else if (c == '.') {
-                start_of_line = false;
+                line_is_empty = false;
                 scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_INT_OR_DOUBLE;
                 break;
-            } else if (c == '\n') {
-                start_of_line = true;
-                break;
-            } else if (c == '\t') // lexical error 1
-            {
-                if (start_of_line)
-                    error_exit(ERR_LEXICAL, "line %d: tab in indentation", current_line);
-                break;
-            } else if (c == ' ') {
-                break;
-            } else {
-                // start of the line reset
             }
             if (isalpha(c) || c == '_') {
-                start_of_line = false;
+                line_is_empty = false;
                 scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_IDENTIFIER;
                 break;
             } else if (is_operator(c, token)) // operators
             {
-                start_of_line = false;
+                line_is_empty = false;
                 scanner_active = false;
                 break;
             } else if (c == ':') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_COLON;
                 scanner_active = false;
                 break;
             } else if (c == ';') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_SEMICOLON;
                 scanner_active = false;
                 break;
             } else if (c == '@') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_AT;
                 scanner_active = false;
                 break;
             } else if (c == ',') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_COMMA;
                 scanner_active = false;
                 break;
             } else if (c == '(') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_LPAREN;
                 scanner_active = false;
                 break;
             } else if (c == ')') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_RPAREN;
                 scanner_active = false;
                 break;
             } else if (c == '/') // commmentary or operator
             {
-                start_of_line = false;
                 int next_c = scanner_fgetc();
                 if (next_c == '/') {
                     while ((c = scanner_fgetc()) != '\n' && c != EOF) {
                         // jenom ignoruje obsah komentare
-                        // fprintf(stderr, "Skip");
                     }
-                    if (c == '\n') {
-                        start_of_line = true;
-                    }
+                    scanner_ungetc(c);
                     continue;
                 }
 
@@ -392,10 +512,6 @@ static void scan_token(Token* token)
                     bool is_closed = false;
 
                     while ((c = scanner_fgetc()) != EOF) {
-                        if (c == '\n') {
-                            start_of_line = true;
-                        }
-
                         if (before_c == '/' && c == '*') {
                             depth++;
                             before_c = 0;
@@ -419,6 +535,7 @@ static void scan_token(Token* token)
 
                 } else // neni komentar, pouze deleni
                 {
+                    line_is_empty = false;
                     scanner_ungetc(next_c);
                     token->type = TOKEN_TYPE_DIV;
                     scanner_active = false;
@@ -427,12 +544,12 @@ static void scan_token(Token* token)
             }
 
             else if (c == '*') {
-                start_of_line = false;
+                line_is_empty = false;
                 token->type = TOKEN_TYPE_MUL;
                 scanner_active = false;
                 break;
             } else if (c == '"') {
-                start_of_line = false;
+                line_is_empty = false;
                 int next_c = scanner_fgetc();
                 if (next_c == '"') {
                     int next_next_c = scanner_fgetc();
