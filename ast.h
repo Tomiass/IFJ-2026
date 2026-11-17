@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdbool.h>
+#include "common.h"
 
 typedef enum {
     AST_PROGRAM,     // Kořen celého programu
@@ -36,37 +37,28 @@ typedef enum {
 } ASTOperator;
 
 
-
-typedef enum {
-    TYPE_INT,  
-    TYPE_DOUBLE,    
-    TYPE_STRING,   
-    TYPE_UNIT,     
-    TYPE_UNKNOWN
-} DataType;
-
 typedef struct {
     char *name;
-    DataType type;
+    data_type_t type;
     bool is_mutable;
     bool has_explicit_type;
 } ASTVarDeclData;
 
 typedef struct {
     char *name;
-    DataType return_type;
+    data_type_t return_type;
     bool is_main;
 } ASTFunctionData;
 
 typedef struct {
     char *name;
-    DataType type;
+    data_type_t type;
 } ASTParamData;
 
 
 
 typedef struct {
-    DataType type;
+    data_type_t type;
 
     union {
         int int_value;

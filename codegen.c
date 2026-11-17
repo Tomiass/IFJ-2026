@@ -2,6 +2,80 @@
 
 
 
+//helper function for string handling
+void escaped_string(const char* str){
+
+    if(str == NULL) return;
+
+    for(int i=0; str[i] != '\0';i++){
+
+        unsigned char c = (unsigned char)str[i];
+        if(c <=32 || c == 35 || c == 92){
+            printf("\\%03d",c);
+        }else{
+            putchar(c);
+        }
+    }
+
+}
+
+
+    //dispatcher
+void generate_code(ASTNode* node,symtable_t* st){
+
+    if(node == NULL) return;
+
+    switch(node->type){
+
+        case AST_BINARY:
+        generate_binary(node,st);
+        break;
+
+        case AST_LITERAL:
+        generate_literal(node);
+        break;
+
+        case AST_IDENTIFIER:
+        generate_identifier(node,st);  
+        break;
+
+        case AST_ASSIGN:
+        generate_assign(node,st);
+        break;
+
+        case AST_VAR_DECL:
+        generate_assign(node,st);
+        break;
+
+        case AST_BLOCK:
+        generate_block(node,st);
+        break;
+
+        case AST_IF:
+        generate_if(node,st);
+        break;
+
+        case AST_WHILE:
+        generate_while(node,st);
+        break;
+
+        case AST_RETURN:
+        generate_return(node,st);
+        break;
+        
+        case AST_FUNCTION:
+        generate_function(node,st);
+        break;
+
+        default:
+            for(size_t i =0; i<node->child_count;i++){          //for everyhing requiering more than 2 children
+                generate_code(node->children[i],st);
+
+            }
+    }
+    
+}
+
 //need to get data type for idiv of identifier
 data_type_t get_node_type(const symtable_t* st, ASTNode* node){
 
@@ -22,11 +96,169 @@ data_type_t get_node_type(const symtable_t* st, ASTNode* node){
     return TYPE_UNKNOWN;
 }
 
-void generate_identifier(ASTNode* node){
+void generate_identifier(ASTNode* node, symtable_t* st){
 
     char* var = (char*)node->value;
-    printf("PUSHS LF@%s",var);
+    symbol_t* sym = symtable_lookup(st,var);
+    if(sym != NULL) printf("PUSHS LF@%s$%d\n",sym->name,sym->unique_id);
+    else printf("PUSHS LF@%s\n",var);
 }
+
+void generate_block(ASTNode* node,symtable_t* st){
+
+    symtable_enter_scope(st);                     //scope differenciating
+    for(int i=0;i<node->child_count;i++){
+        generate_code(node->children[i],st);
+
+    }
+    symtable_exit_scope(st);
+
+}
+
+static int if_cnt = 0;
+
+void generate_if(ASTNode* node, symtable_t* st){
+
+    int id = if_cnt++;
+
+    generate_code(node->children[0],st);
+    //when false on stack, jmp to else
+    printf("PUSHS bool@false\n");      
+    printf("JUMPIFEQS $else_%d\n",id);        
+
+    //then block 
+    generate_code(node->children[1],st);
+    printf("JUMP $endif%d\n",id);
+
+    //else label
+    printf("LABEL $else%d\n",id);
+    //else block
+    if(node->child_count >2 && node->children[2] != NULL){
+        generate_code(node->children[2],st);
+
+
+    }
+    printf("LABEL $endif%d\n",id);
+
+}  
+
+static int while_cnt = 0;
+void generate_while(ASTNode* node,symtable_t* st){
+
+    int id = while_cnt ++;
+
+    printf("LABEL $while_start%d\n",id);
+
+    generate_code(node->children[0],st);
+
+    //if false
+    printf("PUSHS bool@false\n");
+    printf("JUMPIFEQS $while_end%d\n",id);
+
+    //then 
+    generate_code(node->children[1],st);
+    
+
+    //next iterration
+    printf("JUMP $while_start%d\n",id);
+
+    //end of while
+    printf("LABEL $while_end%d\n",id);
+
+}    
+
+static const char* curr_func_name  = NULL;
+void generate_return(ASTNode* node,symtable_t* st){
+
+    if(node->child_count >0 && node->children[0] != NULL){
+
+        generate_code(node->children[0],st);
+
+        printf("POPS LF@%%ret\n");
+    }else{
+        printf("MOVE LF@%%ret nil@nil\n");            //empty return (unit)
+    }
+
+    if(curr_func_name != NULL){
+        printf("JUMP $%s$epilog\n",curr_func_name);
+    }
+
+
+}
+void generate_function(ASTNode* node,symtable_t* st){
+
+    ASTFunctionData* func_data = (ASTFunctionData*)node->value;   //get fnc data from struct
+
+    if(func_data == NULL || func_data->name == NULL) return;
+
+    curr_func_name = func_data->name;
+
+    printf("LABEL %s\n",curr_func_name);
+    printf("PUSHFRAME\n");
+    printf("DEFVAR LF%%ret\n");
+    //iterrates through children (paramns,blocks)
+    for(int i=0; i<node->child_count;i++){
+        generate_code(node->children[i],st);
+
+    }
+
+    printf("MOVE LF@%%ret\n");
+    printf("LABEL $%sepilog\n",curr_func_name);
+    printf("POPFRAME\n");
+    printf("RETURN\n");
+
+    curr_func_name = NULL;
+
+
+
+}
+void generate_program(ASTNode* node, symtable_t* st){
+
+    printf(".IFJcode26\n");
+    printf("DEFVAR GF@%%tmp\n");
+
+    const char* main_fnc_name = NULL;
+    for(size_t i=0;i<node->child_count;i++){                      //get all the func in program
+        if(node->children[i]->type == AST_FUNCTION){
+
+            ASTFunctionData* func_data = (ASTFunctionData*)node->children[i]->value;
+            if(func_data != NULL && func_data->is_main){
+                main_fnc_name = func_data->name;
+                break;
+            }
+        }
+
+    }
+
+    if(main_fnc_name != NULL){
+        printf("CREATEFRAME\n");
+        printf("CALL %s\n",main_fnc_name);
+        printf("EXIT int@0\n");
+    }
+    //generates definitions for other func
+    for(size_t i=0;i<node->child_count;i++){
+        generate_code(node->children[i],st);
+
+    }
+
+}
+
+void generate_var_decl(ASTNode* node, symtable_t* st){
+
+ASTVarDeclData* var_data = (ASTVarDeclData*)node->value;
+
+if(var_data == NULL || var_data->name == NULL) return;   //error
+
+printf("DEFVAR LF@%s\n", var_data->name);
+
+if(node->child_count >0 && node->children[0] != NULL){
+    generate_code(node->children[0],st); 
+    printf("POPS LF%s\n",var_data->name);
+}
+
+}
+
+
 
 void generate_binary(ASTNode* node,symtable_t* st){
     
@@ -62,8 +294,8 @@ void generate_binary(ASTNode* node,symtable_t* st){
             data_type_t t1 = get_node_type(st,node->children[0]);
             data_type_t t2 = get_node_type(st,node->children[1]);
 
-            if(t1 == TYPE_DOUBLE || t2 == TYPE_DOUBLE) printf("IDIVS\n");
-            else printf("DIVS\n"); break;
+            if(t1 == TYPE_DOUBLE || t2 == TYPE_DOUBLE) printf("DIVS\n");
+            else printf("IDIVS\n"); break;
         default: break;
 
 
@@ -78,34 +310,27 @@ void generate_literal(ASTNode* node){
     ASTLiteralData* lit = (ASTLiteralData*)node->value;
     if(lit->type == TYPE_INT) printf("PUSHS int@%d\n",lit->value.int_value);
     else if(lit->type == TYPE_DOUBLE) printf("PUSHS float@%a\n",lit->value.double_value);
-    else if(lit->type == TYPE_STRING) printf("PUSHS string@%s\n",lit->value.string_value);
-
-
-}
-    //dispatcher
-void generate_code(ASTNode* node,symtable_t* st){
-
-    if(node == NULL) return;
-
-    switch(node->type){
-
-        case AST_BINARY:
-        generate_binary(node,st);
-        break;
-
-        case AST_LITERAL:
-        generate_literal(node);
-        break;
-
-        case AST_IDENTIFIER:
-        generate_identifier(node);  //to be continued
-        break;
-
-        default:
-            for(size_t i =0; i<node->child_count;i++){          //for everyhing requiering more than 2 children
-                generate_code(node->children[i],st);
-
-            }
+    else if(lit->type == TYPE_STRING){                                       //viz 7.3 in specifiaction
+     printf("PUSHS string@");
+        escaped_string(lit->value.string_value);
+    printf("\n");
     }
-    
 }
+
+void generate_assign(ASTNode* node, symtable_t* st){
+
+    if(node->child_count >0 && node->children[0] != NULL){
+
+        generate_code(node->children[0],st);
+
+    }
+
+    char* var = (char*)node->value;
+    if(var != NULL) printf("POPS LF@%s\n",var);
+
+}
+
+
+
+
+
