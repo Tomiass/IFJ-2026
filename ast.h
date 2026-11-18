@@ -85,5 +85,4 @@ void ast_add_child(ASTNode* parent, ASTNode* child);
 // Recursively frees the AST and its owned values.
 void ast_free(ASTNode* root);
 
-
 #endif // AST_H

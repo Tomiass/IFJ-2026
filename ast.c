@@ -1,15 +1,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "common.h"
 #include "ast.h"
+#include "common.h"
 #include "error.h"
 
- //Michal Kovář
+// Michal Kovář
 
-ASTNode *ast_create(NodeType type,void *value)
+ASTNode* ast_create(NodeType type, void* value)
 {
-    ASTNode *node = safe_malloc(sizeof(ASTNode));
+    ASTNode* node = safe_malloc(sizeof(ASTNode));
     node->type = type;
     node->value = value;
     node->children = NULL;
@@ -18,18 +18,16 @@ ASTNode *ast_create(NodeType type,void *value)
     return node;
 }
 
-
-void ast_add_child(ASTNode *parent, ASTNode *child)
+void ast_add_child(ASTNode* parent, ASTNode* child)
 {
 
     if (parent == NULL || child == NULL) {
         error_exit(ERR_INTERNAL, "AST: NULL parent or child");
     }
-    if (parent->child_count >= parent->child_capacity) 
-    {
+    if (parent->child_count >= parent->child_capacity) {
         size_t new_capacity = parent->child_capacity ? parent->child_capacity * 2 : 4;
 
-        ASTNode **tmp = safe_realloc(parent->children,new_capacity * sizeof(*tmp));
+        ASTNode** tmp = safe_realloc(parent->children, new_capacity * sizeof(*tmp));
 
         parent->children = tmp;
         parent->child_capacity = new_capacity;
@@ -37,7 +35,7 @@ void ast_add_child(ASTNode *parent, ASTNode *child)
 
     parent->children[parent->child_count++] = child;
 }
-void ast_free(ASTNode *root)
+void ast_free(ASTNode* root)
 {
     if (root == NULL) {
         return;
@@ -51,29 +49,29 @@ void ast_free(ASTNode *root)
     // Free node specific data
     if (root->value != NULL) {
         switch (root->type) {
-            case AST_FUNCTION:
-                free(((ASTFunctionData *)root->value)->name);
-                break;
+        case AST_FUNCTION:
+            free(((ASTFunctionData*)root->value)->name);
+            break;
 
-            case AST_PARAM:
-                free(((ASTParamData *)root->value)->name);
-                break;
+        case AST_PARAM:
+            free(((ASTParamData*)root->value)->name);
+            break;
 
-            case AST_VAR_DECL:
-                free(((ASTVarDeclData *)root->value)->name);
-                break;
+        case AST_VAR_DECL:
+            free(((ASTVarDeclData*)root->value)->name);
+            break;
 
-            case AST_LITERAL: {
-                ASTLiteralData *data = root->value;
+        case AST_LITERAL: {
+            ASTLiteralData* data = root->value;
 
-                if (data->type == TYPE_STRING) {
-                    free(data->value.string_value);
-                }
-                break;
+            if (data->type == TYPE_STRING) {
+                free(data->value.string_value);
             }
+            break;
+        }
 
-            default:
-                break;
+        default:
+            break;
         }
 
         free(root->value);
