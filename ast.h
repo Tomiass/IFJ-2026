@@ -85,7 +85,5 @@ void ast_add_child(ASTNode* parent, ASTNode* child);
 // Recursively frees the AST and its owned values.
 void ast_free(ASTNode* root);
 
-// Prints the AST to stderr for debugging.
-void ast_print(const ASTNode* root, int depth);
 
 #endif // AST_H
