@@ -19,6 +19,87 @@ void escaped_string(const char* str){
 
 }
 
+void generate_builtin_functions(ASTNode* node,symtable_t* st,const char* func_name){
+
+    if(strcmp(func_name,"print") == 0){
+
+        generate_code(node->children[0],st);    //argument to the stack
+        printf("POPS GF@%%tmp\n");
+
+        //when has to print Unit
+        static int print_cnt = 0;
+        int id = print_cnt++;
+        printf("TYPE GF@%%tmp_type GF@%%tmp\n");
+        printf("PUSHS GF@%%tmp_type\n");
+        printf("PUSHS string@nil\n");
+        printf("JUMPIFEQS $print_nil%d\n",id);
+        //actually has to write smth
+        printf("WRITE GF@%%tmp\n");
+        printf("JUMP $print_end_%d\n",id);
+
+
+        //writing label
+        printf("LABEL $print_nil\n");
+        printf("WRITE string@()\n");
+
+        printf("LABEL $print_end_%d\n",id);
+        return;
+    }
+
+    if(strcmp(func_name,"readInt") == 0 ||strcmp(func_name,"readDouble") == 0 || strcmp(func_name,"readLine") == 0){
+
+        const char* type_str = "int";
+        if(strcmp(func_name, "readDouble") ==0) type_str = "double";
+        if(strcmp(func_name, "readLine") ==0) type_str = "string";
+        
+        static int read_cnt = 0;
+        int id = read_cnt++;
+        printf("READ GF@%%tmp %s\n",read_cnt);
+
+        //is read nil?
+        printf("TYPE GF@%%tmp_type GF@%%tmp\n");
+        printf("PUSHS GF@%%tmp_type\n");
+        printf("PUSHS string@nil\n");
+        printf("JUMPIFEQS $read_nil_%d\n", id);
+
+        //not nil then stack
+        printf("PUSHS GF@%%tmp\n");
+        printf("JUMP $read_end_%d",id);
+
+        //push zeroes
+        printf("LABEL $read_nil_%d",id);
+        if(strcmp(func_name, "readInt") ==0) printf("PUSHS int@0\n");
+        else if(strcmp(func_name, "readDouble") ==0) printf("PUSHS float@0x0p+0\n"); 
+        else printf("string@\n");
+
+        printf("LABEL $read_end_%d",id);
+        return;
+    }
+
+    if(strcmp(func_name,"")){
+
+
+
+
+    }
+
+
+    if(strcmp(func_name, "toStr") == 0){
+        generate_code(node->children[0],st);
+
+        data_type_t arg_type = get_node_type(st,node->children[0]);
+        if(arg_type == TYPE_INT) printf("INT2STRS\n");
+        else printf("FLOAT2STRS\n");
+        return;
+        
+    }
+
+
+
+}
+
+
+
 
     //dispatcher
 void generate_code(ASTNode* node,symtable_t* st){
