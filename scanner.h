@@ -43,6 +43,7 @@ typedef enum {
     TOKEN_TYPE_KEYWORD,
     TOKEN_TYPE_IDENTIFIER,
 
+    TOKEN_TYPE_DOT,
 } TokenType;
 
 typedef enum {
