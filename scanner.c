@@ -21,6 +21,7 @@ static bool peeked = false;
 static int current_line = 1;
 static bool line_is_empty = true;
 static bool at_line_start = true;
+static int paren_count = 0;
 
 static int indent_stack[MAX_INDENT_STACK_SIZE] = { 0 };
 static int indents_count = 1;
@@ -437,12 +438,12 @@ static void scan_token(Token* token)
             if (c == ' ' || c == '\t') {
                 break;
             } else if (c == '\n') {
-                if (!line_is_empty) {
+                if (paren_count == 0 && !line_is_empty) {
                     token->type = TOKEN_TYPE_EOL;
                     line_is_empty = true;
                     scanner_active = false;
                 }
-                at_line_start = true;
+                at_line_start = (paren_count == 0);
                 break;
             } else if (isdigit(c)) {
                 line_is_empty = false;
@@ -451,6 +452,13 @@ static void scan_token(Token* token)
                 break;
             } else if (c == '.') {
                 line_is_empty = false;
+                int next_c = scanner_fgetc();
+                scanner_ungetc(next_c);
+                if (!isdigit(next_c)) {
+                    token->type = TOKEN_TYPE_DOT;
+                    scanner_active = false;
+                    break;
+                }
                 scanner_ungetc(c);
                 scanner_state = SCANNER_STATE_INT_OR_DOUBLE;
                 break;
@@ -488,11 +496,15 @@ static void scan_token(Token* token)
             } else if (c == '(') {
                 line_is_empty = false;
                 token->type = TOKEN_TYPE_LPAREN;
+                paren_count++;
                 scanner_active = false;
                 break;
             } else if (c == ')') {
                 line_is_empty = false;
                 token->type = TOKEN_TYPE_RPAREN;
+                if (paren_count > 0) {
+                    paren_count--;
+                }
                 scanner_active = false;
                 break;
             } else if (c == '/') // commmentary or operator
