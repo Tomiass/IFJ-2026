@@ -127,33 +127,42 @@ static DataType binary_result_type(ASTOperator op, DataType left, DataType right
 // Returns the type of an expression node, or exits with an error if the expression is invalid.
 static DataType expression_type(ASTNode* node, symtable_t* symbols)
 {
+    DataType type = TYPE_UNKNOWN;
+
     switch (node->type) {
     case AST_LITERAL: {
         ASTLiteralData* literal = node->value;
-        return literal->type;
+        type = literal->type;
+        break;
     }
-    case AST_IDENTIFIER:
-        return lookup_variable(symbols, node->value)->type;
-
+    case AST_IDENTIFIER: {
+        symbol_t* variable = lookup_variable(symbols, node->value);
+        node->symbol_id = variable->unique_id;
+        type = variable->type;
+        break;
+    }
     case AST_BINARY: {
         ASTOperator op = *(ASTOperator*)node->value;
         DataType left = expression_type(node->children[0], symbols);
         DataType right = expression_type(node->children[1], symbols);
-        return binary_result_type(op, left, right);
+        type = binary_result_type(op, left, right);
+        break;
     }
-    case AST_UNARY: {
-        DataType operand = expression_type(node->children[0], symbols);
-        if (!is_number(operand)) {
+    case AST_UNARY:
+        type = expression_type(node->children[0], symbols);
+        if (!is_number(type)) {
             error_exit(ERR_TYPE, "invalid type for unary operation");
         }
-        return operand;
-    }
+        break;
     case AST_CALL:
-        return check_call(node, symbols);
+        type = check_call(node, symbols);
+        break;
     default:
         error_exit(ERR_INTERNAL, "node %d is not an expression", (int)node->type);
-        return TYPE_UNKNOWN;
     }
+
+    node->node_data_type = type;
+    return type;
 }
 
 static void check_condition(ASTNode* condition, symtable_t* symbols)
@@ -181,9 +190,12 @@ static void check_var_declaration(ASTNode* node, symtable_t* symbols)
     } else if (!accepts(variable.type, initial_type)) {
         error_exit(ERR_TYPE, "wrong initial type for '%s'", data->name);
     }
-    if (symtable_declare(symbols, data->name, &variable, NULL) == ST_REDEFINED) {
+    symbol_t* declared = NULL;
+    if (symtable_declare(symbols, data->name, &variable, &declared) == ST_REDEFINED) {
         error_exit(ERR_REDEFINITION, "redefined variable '%s'", data->name);
     }
+    node->symbol_id = declared->unique_id;
+    node->node_data_type = variable.type;
 }
 
 static void check_assign(ASTNode* node, symtable_t* symbols)
@@ -196,6 +208,8 @@ static void check_assign(ASTNode* node, symtable_t* symbols)
     if (variable->kind != SYM_VAR || !variable->is_mutable) {
         error_exit(ERR_IMMUTABLE, "cannot assign to '%s'", name);
     }
+    node->symbol_id = variable->unique_id;
+    node->node_data_type = variable->type;
 
     DataType value_type = expression_type(node->children[0], symbols);
     if (!accepts(variable->type, value_type)) {
@@ -312,14 +326,18 @@ static void declare_parameters(ASTNode* function, symtable_t* symbols)
 {
     size_t param_count = function->child_count - 1;
     for (size_t i = 0; i < param_count; i++) {
-        ASTParamData* param = function->children[i]->value;
+        ASTNode* param_node = function->children[i];
+        ASTParamData* param = param_node->value;
         symbol_t variable = { 0 };
         variable.kind = SYM_VAR;
         variable.type = param->type;
         variable.is_mutable = false;
-        if (symtable_declare(symbols, param->name, &variable, NULL) == ST_REDEFINED) {
+        symbol_t* declared = NULL;
+        if (symtable_declare(symbols, param->name, &variable, &declared) == ST_REDEFINED) {
             error_exit(ERR_REDEFINITION, "redefined variable or parameter '%s'", param->name);
         }
+        param_node->symbol_id = declared->unique_id;
+        param_node->node_data_type = param->type;
     }
 }
 
