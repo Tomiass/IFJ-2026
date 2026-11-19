@@ -9,22 +9,19 @@
 
 
 
-
-data_type_t get_node_type(const symtable_t* st, ASTNode* node);
-void generate_binary(ASTNode* node,symtable_t* st);
-void generate_literal(ASTNode* node);
-void generate_code(ASTNode* node,symtable_t* st);
-void generate_assign(ASTNode* node, symtable_t* st);
-void generate_if(ASTNode* node, symtable_t* st);
-void generate_while(ASTNode* node,symtable_t* st);
-void generate_return(ASTNode* node,symtable_t* st);
-void generate_function(ASTNode* node,symtable_t* st);
-void escaped_string(const char* str);
-void generate_identifier(ASTNode* node, symtable_t* st);
-void generate_block(ASTNode* node,symtable_t* st);
-void generate_program(ASTNode* node, symtable_t* st);
-void generate_var_decl(ASTNode* node, symtable_t* st);
-void generate_builtin_functions(ASTNode* node,symtable_t* st,const char* func_name);
-void generate_call(ASTNode* node,symtable_t* st);
+static void escaped_string(const char* str);
+static void generate_code(ASTNode *node);
+static void generate_block(ASTNode *node);
+static void generate_if(ASTNode *node);
+static void generate_while(ASTNode *node);
+static void generate_return(ASTNode *node);
+static void generate_function(ASTNode *node);
+static void generate_call(ASTNode *node);
+static void generate_binary(ASTNode *node);
+static void generate_unary(ASTNode *node);
+static void generate_literal(ASTNode *node);
+static void generate_identifier(ASTNode *node);
+static void generate_var_decl(ASTNode *node);
+static void generate_assign(ASTNode *node);
 
 #endif 

@@ -11,7 +11,7 @@ typedef enum {
     TYPE_BOOL,
     TYPE_ANY,
     TYPE_UNKNOWN
-} data_type_t;
+} DataType;
 
 
 

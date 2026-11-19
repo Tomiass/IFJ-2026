@@ -22,16 +22,16 @@ typedef struct {
     sym_kind_t kind;
 
     // variable
-    data_type_t type;
+    DataType type;
     bool is_mutable;
 
     // function
-    data_type_t return_type;
+    DataType return_type;
     bool return_explicit;
     func_body_state_t body_state;
     bool is_builtin;
     size_t param_count;
-    const data_type_t* param_types;
+    const DataType* param_types;
 
     // set internaly
     const char* name;
