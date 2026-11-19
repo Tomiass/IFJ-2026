@@ -24,5 +24,7 @@ void generate_identifier(ASTNode* node, symtable_t* st);
 void generate_block(ASTNode* node,symtable_t* st);
 void generate_program(ASTNode* node, symtable_t* st);
 void generate_var_decl(ASTNode* node, symtable_t* st);
+void generate_builtin_functions(ASTNode* node,symtable_t* st,const char* func_name);
+void generate_call(ASTNode* node,symtable_t* st);
 
 #endif 
