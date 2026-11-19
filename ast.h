@@ -70,6 +70,8 @@ typedef struct ASTNode {
     struct ASTNode** children;
     size_t child_count;
     size_t child_capacity;
+    int symbol_id;
+    DataType node_data_type;
 } ASTNode;
 
 // Creates a new AST node.

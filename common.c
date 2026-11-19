@@ -21,3 +21,12 @@ void* safe_realloc(void* ptr, size_t size)
     }
     return p;
 }
+
+void* safe_calloc(size_t count, size_t size)
+{
+    void* ptr = calloc(count, size);
+    if (ptr == NULL) {
+        error_exit(ERR_INTERNAL, "out of memory");
+    }
+    return ptr;
+}
