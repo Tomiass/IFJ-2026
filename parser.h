@@ -1,3 +1,5 @@
+// author: Vladyslav Bandurka xbanduv02
+
 #ifndef PARSER_H
 #define PARSER_H
 

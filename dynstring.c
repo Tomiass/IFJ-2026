@@ -1,4 +1,5 @@
-// author: Tomáš Teplan
+// author: Tomáš Teplan xteplat00
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

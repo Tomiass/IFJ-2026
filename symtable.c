@@ -1,3 +1,5 @@
+// authors: Vladyslav Bandurka xbanduv02
+
 #include <stdlib.h>
 #include <string.h>
 

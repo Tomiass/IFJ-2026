@@ -1,4 +1,5 @@
-// Michal Kovář
+// authors: Tomáš Teplan xteplat01, Vladyslav Bandurka xbanduv02
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

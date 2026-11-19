@@ -1,3 +1,5 @@
+// author: Michal Kovář xkovarm01
+
 #include <stdio.h>
 #include <stdlib.h>
 

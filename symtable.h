@@ -1,3 +1,5 @@
+// authors: Vladyslav Bandurka xbanduv02
+
 #ifndef SYMTABLE_H
 #define SYMTABLE_H
 

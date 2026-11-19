@@ -1,4 +1,5 @@
-// authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
+// authors: Tomáš Teplan xteplat01, Vladyslav Bandurka xbanduv02
+
 #ifndef SCANNER_H
 #define SCANNER_H
 

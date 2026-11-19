@@ -1,4 +1,4 @@
-// authors: Tomáš Teplan (xteplat00), Miroslav Mázik (xmazikm00)
+// authors: Tomáš Teplan xteplat01, Vladyslav Bandurka xbanduv02
 
 #include <ctype.h>
 #include <stdbool.h>
