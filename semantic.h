@@ -4,6 +4,6 @@
 #include "ast.h"
 #include "symtable.h"
 
-void semantic_analyze(ASTNode *program, symtable_t *symbols);
+void semantic_analyze(ASTNode* program, symtable_t* symbols);
 
 #endif
