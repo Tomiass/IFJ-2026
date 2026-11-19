@@ -6,6 +6,7 @@
 #include "common.h"
 
 
+#include "common.h"
 
 typedef enum {
     FUNC_BODY_PENDING,

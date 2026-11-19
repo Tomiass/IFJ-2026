@@ -6,6 +6,10 @@ typedef enum {
     TOKEN_TYPE_EMPTY,
     TOKEN_TYPE_EOF,
 
+    TOKEN_TYPE_EOL,
+    TOKEN_TYPE_INDENT,
+    TOKEN_TYPE_DEDENT,
+
     TOKEN_TYPE_INT,
     TOKEN_TYPE_DOUBLE,
     TOKEN_TYPE_UNIT,
@@ -39,6 +43,7 @@ typedef enum {
     TOKEN_TYPE_KEYWORD,
     TOKEN_TYPE_IDENTIFIER,
 
+    TOKEN_TYPE_DOT,
 } TokenType;
 
 typedef enum {

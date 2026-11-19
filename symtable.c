@@ -40,8 +40,8 @@ static symbol_t* symbol_make(const symbol_t* new_symbol, const char* name, int i
 
     s->param_types = NULL;
     if (new_symbol->param_count > 0) {
-        size_t bytes = new_symbol->param_count * sizeof(data_type_t);
-        data_type_t* types = safe_malloc(bytes);
+        size_t bytes = new_symbol->param_count * sizeof(DataType);
+        DataType* types = safe_malloc(bytes);
         memcpy(types, new_symbol->param_types, bytes);
         s->param_types = types;
     }
@@ -109,9 +109,9 @@ symbol_t* symtable_lookup(const symtable_t* st, const char* name)
 
 typedef struct {
     const char* name;
-    data_type_t return_type;
+    DataType return_type;
     size_t param_count;
-    data_type_t param_types[3];
+    DataType param_types[3];
 } builtin_t;
 
 static const builtin_t BUILTINS[] = {
