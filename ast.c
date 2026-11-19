@@ -15,6 +15,8 @@ ASTNode* ast_create(NodeType type, void* value)
     node->children = NULL;
     node->child_count = 0;
     node->child_capacity = 0;
+    node->symbol_id = 0; 
+    node->node_data_type = TYPE_UNKNOWN;
     return node;
 }
 
