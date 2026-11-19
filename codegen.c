@@ -1,6 +1,25 @@
 #include "codegen.h"
 #include "common.h"
 
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static void escaped_string(const char* str);
+static void generate_code(ASTNode* node);
+static void generate_block(ASTNode* node);
+static void generate_if(ASTNode* node);
+static void generate_while(ASTNode* node);
+static void generate_return(ASTNode* node);
+static void generate_function(ASTNode* node);
+static void generate_call(ASTNode* node);
+static void generate_binary(ASTNode* node);
+static void generate_unary(ASTNode* node);
+static void generate_literal(ASTNode* node);
+static void generate_identifier(ASTNode* node);
+static void generate_var_decl(ASTNode* node);
+static void generate_assign(ASTNode* node);
+
 static ASTNode* gen_program = NULL;
 static const symtable_t* gen_symbols = NULL;
 static ASTNode* curr_func = NULL;
@@ -255,6 +274,7 @@ static void generate_top_level_statement(ASTNode* node, bool is_last)
     if (node == NULL)
         return;
     if (is_last && node_produces_value(node)) {
+        generate_code(node);
 
         const DataType return_type = curr_func_ret_type();
         if (return_type == TYPE_UNIT) {
@@ -405,6 +425,7 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
     if (strcmp(name, "toInt") == 0) {
         if (node->child_count > 0) {
             generate_code(node->children[0]);
+            promote_stack_value(node->children[0], TYPE_DOUBLE);
             printf("FLOAT2INTS\n");
         } else {
             printf("PUSHS int@0\n");
