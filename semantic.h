@@ -1,3 +1,5 @@
+// authors: Tomáš Teplan xteplat01, Vladyslav Bandurka xbanduv02
+
 #ifndef SEMANTIC_H
 #define SEMANTIC_H
 

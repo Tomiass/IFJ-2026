@@ -1,3 +1,5 @@
+// author: Michal Kovář xkovarm01
+
 #include "bst.h"
 #include "common.h"
 #include <stdlib.h>

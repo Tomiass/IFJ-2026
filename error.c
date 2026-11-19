@@ -1,3 +1,5 @@
+// author: Vladyslav Bandurka xbanduv02
+
 #include "error.h"
 
 #include <stdarg.h>

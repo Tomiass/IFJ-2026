@@ -1,6 +1,5 @@
-/*
-atuhor: Tomáš Teplan (xteplat00)
-*/
+// authors: Tomáš Teplan xteplat01
+
 #include "stack.h"
 
 // initialize empty stack

@@ -1,3 +1,5 @@
+// author: Tomáš Teplan xteplat00
+
 #ifndef DYNSTRING_H
 #define DYNSTRING_H
 

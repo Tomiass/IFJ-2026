@@ -1,3 +1,5 @@
+// author: Vladyslav Bandurka xbanduv02
+
 #ifndef COMMON_H
 #define COMMON_H
 
