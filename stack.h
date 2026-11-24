@@ -1,4 +1,4 @@
-// authors: Tomáš Teplan xteplat01
+// authors: Tomáš Teplan xteplat00
 
 #ifndef STACK_H
 #define STACK_H
