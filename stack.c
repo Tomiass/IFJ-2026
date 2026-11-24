@@ -1,4 +1,4 @@
-// authors: Tomáš Teplan xteplat01
+// authors: Tomáš Teplan xteplat00
 
 #include "stack.h"
 
