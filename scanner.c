@@ -317,6 +317,64 @@ static bool is_operator(int c, Token* token)
     }
 }
 
+// returns true if new line in comment
+static bool skip_block_comment(void)
+{
+    int before_c = 0;
+    int depth = 1;
+    bool has_newline = false;
+    int c;
+
+    while ((c = scanner_fgetc()) != EOF) {
+        if (c == '\n') {
+            has_newline = true;
+        }
+        if (before_c == '/' && c == '*') {
+            depth++;
+            before_c = 0;
+            continue;
+        }
+        if (before_c == '*' && c == '/') {
+            depth--;
+            before_c = 0;
+            if (depth == 0) {
+                return has_newline;
+            }
+            continue;
+        }
+        before_c = c;
+    }
+    error_exit(ERR_LEXICAL, "line %d: block comment not closed", current_line);
+    return false;
+}
+
+static void expect_end_of_line_after_comment(void)
+{
+    int c = scanner_fgetc();
+    while (true) {
+        while (c == ' ' || c == '\t') {
+            c = scanner_fgetc();
+        }
+        if (c != '/') {
+            break;
+        }
+        int next_c = scanner_fgetc();
+        if (next_c == '/') {
+            while ((c = scanner_fgetc()) != '\n' && c != EOF) { }
+            break;
+        }
+        if (next_c != '*') {
+            break;
+        }
+        skip_block_comment();
+        c = scanner_fgetc();
+    }
+    if (c != '\n' && c != EOF) {
+        error_exit(ERR_LEXICAL, "line %d: token after a block comment with new line", current_line);
+    }
+    scanner_ungetc(c);
+}
+
 // if real, sets token_type to indent/dedent
 static bool is_real_line(int* c, TokenType* token_type)
 {
@@ -333,13 +391,23 @@ static bool is_real_line(int* c, TokenType* token_type)
         *c = scanner_fgetc();
     }
 
-    if (*c == '/') {
+    while (*c == '/') {
         int next_c = scanner_fgetc();
         if (next_c == '/') {
             while ((*c = scanner_fgetc()) != '\n' && *c != EOF) { }
             return false;
         }
-        scanner_ungetc(next_c);
+        if (next_c != '*') {
+            scanner_ungetc(next_c);
+            break;
+        }
+        if (skip_block_comment()) {
+            expect_end_of_line_after_comment();
+        }
+        *c = scanner_fgetc();
+        while (*c == ' ' || *c == '\t') {
+            *c = scanner_fgetc();
+        }
     }
 
     if (*c == '\n' || *c == EOF) {
@@ -486,6 +554,17 @@ static void scan_token(Token* token)
             } else if (c == '@') {
                 line_is_empty = false;
                 token->type = TOKEN_TYPE_AT;
+                int next_c = scanner_fgetc();
+                scanner_ungetc(next_c);
+                if (isalpha(next_c) || next_c == '_') {
+                    char* word = safe_malloc(1);
+                    word[0] = '\0';
+                    while ((c = scanner_fgetc()) != EOF && (isalnum(c) || c == '_')) {
+                        append_char_to_string(&word, c);
+                    }
+                    scanner_ungetc(c);
+                    token->string = word;
+                }
                 scanner_active = false;
                 break;
             } else if (c == ',') {
@@ -519,30 +598,9 @@ static void scan_token(Token* token)
                 }
 
                 else if (next_c == '*') {
-                    int before_c = 0;
-                    int depth = 1;
-                    bool is_closed = false;
-
-                    while ((c = scanner_fgetc()) != EOF) {
-                        if (before_c == '/' && c == '*') {
-                            depth++;
-                            before_c = 0;
-                            continue;
-                        }
-                        if (before_c == '*' && c == '/') {
-                            depth--;
-                            before_c = 0;
-
-                            if (depth == 0) {
-                                is_closed = true;
-                                break;
-                            }
-                            continue;
-                        }
-                        before_c = c;
+                    if (skip_block_comment()) {
+                        expect_end_of_line_after_comment();
                     }
-                    if (!is_closed)
-                        error_exit(ERR_LEXICAL, "line %d: block comment not closed", current_line);
                     continue;
 
                 } else // neni komentar, pouze deleni
