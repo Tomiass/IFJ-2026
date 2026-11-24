@@ -317,13 +317,18 @@ static bool is_operator(int c, Token* token)
     }
 }
 
-static void skip_block_comment(void)
+// returns true if new line in comment
+static bool skip_block_comment(void)
 {
     int before_c = 0;
     int depth = 1;
+    bool has_newline = false;
     int c;
 
     while ((c = scanner_fgetc()) != EOF) {
+        if (c == '\n') {
+            has_newline = true;
+        }
         if (before_c == '/' && c == '*') {
             depth++;
             before_c = 0;
@@ -333,13 +338,41 @@ static void skip_block_comment(void)
             depth--;
             before_c = 0;
             if (depth == 0) {
-                return;
+                return has_newline;
             }
             continue;
         }
         before_c = c;
     }
     error_exit(ERR_LEXICAL, "line %d: block comment not closed", current_line);
+    return false;
+}
+
+static void expect_end_of_line_after_comment(void)
+{
+    int c = scanner_fgetc();
+    while (true) {
+        while (c == ' ' || c == '\t') {
+            c = scanner_fgetc();
+        }
+        if (c != '/') {
+            break;
+        }
+        int next_c = scanner_fgetc();
+        if (next_c == '/') {
+            while ((c = scanner_fgetc()) != '\n' && c != EOF) { }
+            break;
+        }
+        if (next_c != '*') {
+            break;
+        }
+        skip_block_comment();
+        c = scanner_fgetc();
+    }
+    if (c != '\n' && c != EOF) {
+        error_exit(ERR_LEXICAL, "line %d: token after a block comment with new line", current_line);
+    }
+    scanner_ungetc(c);
 }
 
 // if real, sets token_type to indent/dedent
@@ -368,7 +401,9 @@ static bool is_real_line(int* c, TokenType* token_type)
             scanner_ungetc(next_c);
             break;
         }
-        skip_block_comment();
+        if (skip_block_comment()) {
+            expect_end_of_line_after_comment();
+        }
         *c = scanner_fgetc();
         while (*c == ' ' || *c == '\t') {
             *c = scanner_fgetc();
@@ -563,7 +598,9 @@ static void scan_token(Token* token)
                 }
 
                 else if (next_c == '*') {
-                    skip_block_comment();
+                    if (skip_block_comment()) {
+                        expect_end_of_line_after_comment();
+                    }
                     continue;
 
                 } else // neni komentar, pouze deleni
