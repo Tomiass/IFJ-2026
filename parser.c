@@ -389,6 +389,8 @@ static void reduce(PrecStack* stack)
     stack_push(stack, expr);
 }
 
+static ASTNode* parse_call(char* name);
+
 static ASTNode* parse_expression(void)
 {
     PrecStack stack = { NULL, 0, 0 };
@@ -423,7 +425,9 @@ static ASTNode* parse_expression(void)
         }
         Token token = advance_token();
         StackItem item = { ITEM_TERMINAL, input, NULL };
-        if (input == PREC_ID) {
+        if (token.type == TOKEN_TYPE_IDENTIFIER && next_type_is(TOKEN_TYPE_LPAREN)) {
+            item.node = parse_call(token.string);
+        } else if (input == PREC_ID) {
             item.node = make_operand_node(&token);
         } else {
             token_free(&token);
@@ -459,10 +463,7 @@ static ASTNode* parse_statement(void);
 static ASTNode* parse_vardef(void);
 static ASTNode* parse_assign(char* name);
 static ASTNode* parse_return(void);
-static ASTNode* parse_call(char* name);
-static bool is_simple_argument(const ASTNode* node);
 static void parse_arg_list(ASTNode* call);
-static ASTNode* parse_expr_or_call(void);
 static ASTNode* parse_if(void);
 static ASTNode* parse_while(void);
 static ASTNode* parse_expression(void);
@@ -608,7 +609,7 @@ static ASTNode* parse_func_body(void)
         return parse_block();
     }
     ASTNode* block = ast_create(AST_BLOCK, NULL);
-    ast_add_child(block, parse_expr_or_call());
+    ast_add_child(block, parse_expression());
     if (!next_type_is(TOKEN_TYPE_EOL) && !next_type_is(TOKEN_TYPE_EOF)) {
         error_exit(ERR_SYNTAX, "line %d: expected eol after function body", peek_token()->line);
     }
@@ -670,9 +671,6 @@ static ASTNode* parse_statement(void)
         if (next_type_is(TOKEN_TYPE_ASSIGN)) {
             return parse_assign(id.string);
         }
-        if (next_type_is(TOKEN_TYPE_LPAREN)) {
-            return parse_call(id.string);
-        }
         pushback_token(id);
     }
     return parse_expression();
@@ -700,7 +698,7 @@ static ASTNode* parse_vardef(void)
         error_exit(ERR_SYNTAX, "line %d: uninitialized variable", peek_token()->line);
     }
 
-    ast_add_child(decl, parse_expr_or_call());
+    ast_add_child(decl, parse_expression());
     return decl;
 }
 
@@ -708,7 +706,7 @@ static ASTNode* parse_assign(char* name)
 {
     ASTNode* assign = ast_create(AST_ASSIGN, name);
     skip_token();
-    ast_add_child(assign, parse_expr_or_call());
+    ast_add_child(assign, parse_expression());
     return assign;
 }
 
@@ -717,24 +715,9 @@ static ASTNode* parse_return(void)
     skip_token();
     ASTNode* ret = ast_create(AST_RETURN, NULL);
     if (!at_statement_end()) {
-        ast_add_child(ret, parse_expr_or_call());
+        ast_add_child(ret, parse_expression());
     }
     return ret;
-}
-
-static ASTNode* parse_call(char* name)
-{
-    ASTNode* call = ast_create(AST_CALL, name);
-    parse_arg_list(call);
-    return call;
-}
-
-static bool is_simple_argument(const ASTNode* node)
-{
-    if (node->type == AST_LITERAL || node->type == AST_IDENTIFIER) {
-        return true;
-    }
-    return node->type == AST_UNARY && node->children[0]->type == AST_LITERAL;
 }
 
 static void parse_arg_list(ASTNode* call)
@@ -745,12 +728,7 @@ static void parse_arg_list(ASTNode* call)
     }
 
     while (true) {
-        int line = peek_token()->line;
-        ASTNode* arg = parse_expression();
-        if (!is_simple_argument(arg)) {
-            error_exit(ERR_SYNTAX, "line %d: argument must be a literal or an identifier", line);
-        }
-        ast_add_child(call, arg);
+        ast_add_child(call, parse_expression());
 
         int comma_line = peek_token()->line;
         if (accept_token(TOKEN_TYPE_COMMA)) {
@@ -770,16 +748,11 @@ static void parse_arg_list(ASTNode* call)
     }
 }
 
-static ASTNode* parse_expr_or_call(void)
+static ASTNode* parse_call(char* name)
 {
-    if (next_type_is(TOKEN_TYPE_IDENTIFIER)) {
-        Token id = advance_token();
-        if (next_type_is(TOKEN_TYPE_LPAREN)) {
-            return parse_call(id.string);
-        }
-        pushback_token(id);
-    }
-    return parse_expression();
+    ASTNode* call = ast_create(AST_CALL, name);
+    parse_arg_list(call);
+    return call;
 }
 
 static ASTNode* parse_if(void)

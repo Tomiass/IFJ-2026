@@ -373,9 +373,9 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
         }
 
         generate_code(node->children[0]);
-        printf("POPS GF@%%str_val\n");
         generate_code(node->children[1]);
         printf("POPS GF@%%idx_val\n");
+        printf("POPS GF@%%str_val\n");
         printf("STRLEN GF@%%str_len GF@%%str_val\n");
 
         const int id = ord_cnt++;
@@ -465,11 +465,11 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
         }
 
         generate_code(node->children[0]);
-        printf("POPS GF@%%sub_val\n");
         generate_code(node->children[1]);
-        printf("POPS GF@%%sub_start\n");
         generate_code(node->children[2]);
         printf("POPS GF@%%sub_end\n");
+        printf("POPS GF@%%sub_start\n");
+        printf("POPS GF@%%sub_val\n");
         printf("STRLEN GF@%%sub_len GF@%%sub_val\n");
 
         const int id = substr_cnt++;
