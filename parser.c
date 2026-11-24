@@ -79,7 +79,6 @@ static Token token_buffer;
 static bool token_in_buffer = false;
 
 static int paren_count = 0;
-static bool newline_skipped = false;
 
 // helpers
 static const Token* peek_token(void)
@@ -92,7 +91,6 @@ static const Token* peek_token(void)
         Token eol;
         scanner_get_token(&eol);
         token_free(&eol);
-        newline_skipped = true;
     }
     return scanner_peek_token();
 }
@@ -125,7 +123,6 @@ static Token advance_token(void)
         paren_count--;
     }
 
-    newline_skipped = false;
     return token;
 }
 
@@ -493,11 +490,14 @@ static void parse_func_list(ASTNode* root)
 
 static bool parse_main(void)
 {
-    if (!accept_token(TOKEN_TYPE_AT)) {
+    if (!next_type_is(TOKEN_TYPE_AT)) {
         return false;
     }
-    if (!accept_identifier("main")) {
-        error_exit(ERR_SYNTAX, "line %d: expected main after '@'", peek_token()->line);
+    Token main_token = advance_token();
+    bool is_main = main_token.string != NULL && strcmp(main_token.string, "main") == 0;
+    token_free(&main_token);
+    if (!is_main) {
+        error_exit(ERR_SYNTAX, "line %d: expected main after '@'", main_token.line);
     }
     skip_eols();
     return true;
@@ -551,11 +551,12 @@ static void parse_param_list(ASTNode* func)
         param->type = parse_type();
         ast_add_child(func, ast_create(AST_PARAM, param));
 
+        int comma_line = peek_token()->line;
         if (accept_token(TOKEN_TYPE_COMMA)) {
             if (!next_type_is(TOKEN_TYPE_RPAREN)) {
                 continue;
             }
-            if (!newline_skipped) {
+            if (peek_token()->line == comma_line) {
                 error_exit(ERR_SYNTAX, "line %d: unexpected ',' in parameters", peek_token()->line);
             }
             skip_token();
@@ -592,7 +593,10 @@ static DataType parse_type(void)
         }
     }
     if (type == TYPE_UNKNOWN) {
-        error_exit(ERR_SYNTAX, "line %d: unknown type", token->line);
+        if (token->type == TOKEN_TYPE_IDENTIFIER) {
+            error_exit(ERR_UNDEFINED, "line %d: unknown type", token->line);
+        }
+        error_exit(ERR_SYNTAX, "line %d: expected a type", token->line);
     }
     skip_token();
     return type;
@@ -748,11 +752,12 @@ static void parse_arg_list(ASTNode* call)
         }
         ast_add_child(call, arg);
 
+        int comma_line = peek_token()->line;
         if (accept_token(TOKEN_TYPE_COMMA)) {
             if (!next_type_is(TOKEN_TYPE_RPAREN)) {
                 continue;
             }
-            if (!newline_skipped) {
+            if (peek_token()->line == comma_line) {
                 error_exit(ERR_SYNTAX, "line %d: unexpected ',' in arguments", peek_token()->line);
             }
             skip_token();

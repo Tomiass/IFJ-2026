@@ -317,6 +317,31 @@ static bool is_operator(int c, Token* token)
     }
 }
 
+static void skip_block_comment(void)
+{
+    int before_c = 0;
+    int depth = 1;
+    int c;
+
+    while ((c = scanner_fgetc()) != EOF) {
+        if (before_c == '/' && c == '*') {
+            depth++;
+            before_c = 0;
+            continue;
+        }
+        if (before_c == '*' && c == '/') {
+            depth--;
+            before_c = 0;
+            if (depth == 0) {
+                return;
+            }
+            continue;
+        }
+        before_c = c;
+    }
+    error_exit(ERR_LEXICAL, "line %d: block comment not closed", current_line);
+}
+
 // if real, sets token_type to indent/dedent
 static bool is_real_line(int* c, TokenType* token_type)
 {
@@ -333,13 +358,21 @@ static bool is_real_line(int* c, TokenType* token_type)
         *c = scanner_fgetc();
     }
 
-    if (*c == '/') {
+    while (*c == '/') {
         int next_c = scanner_fgetc();
         if (next_c == '/') {
             while ((*c = scanner_fgetc()) != '\n' && *c != EOF) { }
             return false;
         }
-        scanner_ungetc(next_c);
+        if (next_c != '*') {
+            scanner_ungetc(next_c);
+            break;
+        }
+        skip_block_comment();
+        *c = scanner_fgetc();
+        while (*c == ' ' || *c == '\t') {
+            *c = scanner_fgetc();
+        }
     }
 
     if (*c == '\n' || *c == EOF) {
@@ -486,6 +519,17 @@ static void scan_token(Token* token)
             } else if (c == '@') {
                 line_is_empty = false;
                 token->type = TOKEN_TYPE_AT;
+                int next_c = scanner_fgetc();
+                scanner_ungetc(next_c);
+                if (isalpha(next_c) || next_c == '_') {
+                    char* word = safe_malloc(1);
+                    word[0] = '\0';
+                    while ((c = scanner_fgetc()) != EOF && (isalnum(c) || c == '_')) {
+                        append_char_to_string(&word, c);
+                    }
+                    scanner_ungetc(c);
+                    token->string = word;
+                }
                 scanner_active = false;
                 break;
             } else if (c == ',') {
@@ -519,30 +563,7 @@ static void scan_token(Token* token)
                 }
 
                 else if (next_c == '*') {
-                    int before_c = 0;
-                    int depth = 1;
-                    bool is_closed = false;
-
-                    while ((c = scanner_fgetc()) != EOF) {
-                        if (before_c == '/' && c == '*') {
-                            depth++;
-                            before_c = 0;
-                            continue;
-                        }
-                        if (before_c == '*' && c == '/') {
-                            depth--;
-                            before_c = 0;
-
-                            if (depth == 0) {
-                                is_closed = true;
-                                break;
-                            }
-                            continue;
-                        }
-                        before_c = c;
-                    }
-                    if (!is_closed)
-                        error_exit(ERR_LEXICAL, "line %d: block comment not closed", current_line);
+                    skip_block_comment();
                     continue;
 
                 } else // neni komentar, pouze deleni
