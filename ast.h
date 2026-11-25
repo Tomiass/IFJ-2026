@@ -19,8 +19,8 @@ typedef enum {
     AST_RETURN, // Návratová hodnota funkce
     AST_CALL, // Volání funkce (název a argumenty)
     AST_BINARY, // Binární operátor (+, -, *, /, <, ...)
-    AST_UNARY, // Unární operátor (-)
-    AST_LITERAL, // Literál (Int, Double, String, Unit)
+    AST_UNARY, // Unární operátor (-, !)
+    AST_LITERAL, // Literál (Int, Double, String, Unit, Boolean)
     AST_IDENTIFIER // Použití identifikátoru proměnné
 } NodeType;
 
@@ -34,7 +34,10 @@ typedef enum {
     OP_GT, // >
     OP_GE, // >=
     OP_EQ, // ==
-    OP_NE // !=
+    OP_NE, // !=
+    OP_AND, // &&
+    OP_OR, // ||
+    OP_NOT // !
 } ASTOperator;
 
 typedef struct {
@@ -62,6 +65,7 @@ typedef struct {
         int int_value;
         double double_value;
         char* string_value;
+        bool bool_value;
     } value;
 } ASTLiteralData;
 
