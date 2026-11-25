@@ -22,11 +22,11 @@ BST* bst_init(void);
 void* bst_search(BST* bst, const char* key);
 
 /**
- * Inserts a new value or updates an existing value in the BST.
+ * Inserts a new value in the BST.
  *
  * @param bst Tree to insert into.
- * @param key Key to insert or update(for symtable its name of Symbol ).
- * @param value Value to insert or update(for symtable its pointer to Symbol strucutre).
+ * @param key Key to insert (for symtable its name of Symbol ).
+ * @param value Value to insert (for symtable its pointer to Symbol strucutre).
  */
 void bst_insert(BST* bst, const char* key, void* value);
 
