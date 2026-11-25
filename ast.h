@@ -76,6 +76,8 @@ typedef struct ASTNode {
     struct ASTNode** children;
     size_t child_count;
     size_t child_capacity;
+    size_t list_count;  
+    size_t *list_sizes;  
     int symbol_id;
     DataType node_data_type;
 } ASTNode;
@@ -93,4 +95,6 @@ void ast_add_child(ASTNode* parent, ASTNode* child);
 // Recursively frees the AST and its owned values.
 void ast_free(ASTNode* root);
 
+// Adds a list size to the node's list_sizes array.
+void ast_add_list_size(ASTNode *node, size_t size);
 #endif // AST_H

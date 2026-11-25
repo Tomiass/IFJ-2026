@@ -143,6 +143,8 @@ static void register_builtins(symtable_t* st)
         new_symbol.is_builtin = true;
         new_symbol.param_count = b->param_count;
         new_symbol.param_types = b->param_types;
+        new_symbol.list_count = 1;
+        new_symbol.list_sizes = &b->param_count;
 
         symtable_declare(st, b->name, &new_symbol, NULL);
     }

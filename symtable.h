@@ -31,6 +31,8 @@ typedef struct {
     bool return_explicit;
     func_body_state_t body_state;
     bool is_builtin;
+    size_t list_count; 
+    const size_t *list_sizes;
     size_t param_count;
     const DataType* param_types;
 

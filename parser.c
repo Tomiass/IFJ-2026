@@ -559,8 +559,13 @@ static ASTNode* parse_func_def(void)
     data->return_type = TYPE_UNKNOWN;
 
     ASTNode* func = ast_create(AST_FUNCTION, data);
-    parse_param_list(func);
-
+    //MIchal Kovář
+    while (next_type_is(TOKEN_TYPE_LPAREN)) {
+        size_t before = func->child_count;
+        parse_param_list(func);
+        ast_add_list_size(func, func->child_count - before);
+    }
+    //
     if (accept_token(TOKEN_TYPE_COLON)) {
         data->return_type = parse_type();
     }
@@ -798,7 +803,13 @@ static void parse_arg_list(ASTNode* call)
 static ASTNode* parse_call(char* name)
 {
     ASTNode* call = ast_create(AST_CALL, name);
-    parse_arg_list(call);
+    // Michal Kovář
+    while (next_type_is(TOKEN_TYPE_LPAREN)) {
+        size_t before = call->child_count;
+        parse_arg_list(call);
+        ast_add_list_size(call, call->child_count - before);
+    }
+    //
     return call;
 }
 
