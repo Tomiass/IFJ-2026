@@ -90,6 +90,7 @@ static DataType binary_result_type(ASTOperator op, DataType left, DataType right
 {
     bool both_numbers = is_number(left) && is_number(right);
     bool both_strings = left == TYPE_STRING && right == TYPE_STRING;
+    bool both_bools = left == TYPE_BOOL && right == TYPE_BOOL;
 
     switch (op) {
     case OP_ADD:
@@ -116,10 +117,20 @@ static DataType binary_result_type(ASTOperator op, DataType left, DataType right
 
     case OP_EQ:
     case OP_NE:
-        if (!both_numbers && (left != right || left == TYPE_BOOL)) {
+        if (!both_numbers && left != right) {
             error_exit(ERR_TYPE, "invalid types for comparison");
         }
         return TYPE_BOOL;
+
+    case OP_AND:
+    case OP_OR:
+        if (!both_bools) {
+            error_exit(ERR_TYPE, "invalid types for logic operation");
+        }
+        return TYPE_BOOL;
+
+    case OP_NOT:
+        break;
     }
     error_exit(ERR_INTERNAL, "unknown binary operator");
     return TYPE_UNKNOWN;
@@ -149,12 +160,17 @@ static DataType expression_type(ASTNode* node, symtable_t* symbols)
         type = binary_result_type(op, left, right);
         break;
     }
-    case AST_UNARY:
+    case AST_UNARY: {
+        ASTOperator op = *(ASTOperator*)node->value;
         type = expression_type(node->children[0], symbols);
-        if (!is_number(type)) {
-            error_exit(ERR_TYPE, "invalid type for unary operation");
+        if (op == OP_NOT && type != TYPE_BOOL) {
+            error_exit(ERR_TYPE, "invalid type for '!'");
+        }
+        if (op != OP_NOT && !is_number(type)) {
+            error_exit(ERR_TYPE, "invalid type for a minus");
         }
         break;
+    }
     case AST_CALL:
         type = check_call(node, symbols);
         break;
@@ -183,9 +199,6 @@ static void check_var_declaration(ASTNode* node, symtable_t* symbols)
 
     DataType initial_type = expression_type(node->children[0], symbols);
     if (!data->has_explicit_type) {
-        if (initial_type == TYPE_BOOL) {
-            error_exit(ERR_TYPE, "cannot store bool in '%s'", data->name);
-        }
         variable.type = initial_type;
         data->type = initial_type;
     } else if (!accepts(variable.type, initial_type)) {
@@ -315,9 +328,6 @@ static void check_function_result(ASTFunctionData* data, symbol_t* function_symb
 
     if (body_result.ends_with_if && body_result.value_type != TYPE_UNIT) {
         error_exit(ERR_TYPE, "missing return type of '%s'", data->name);
-    }
-    if (body_result.value_type == TYPE_BOOL) {
-        error_exit(ERR_TYPE, "cannot return bool '%s'", data->name);
     }
     function_symbol->return_type = body_result.value_type;
     data->return_type = body_result.value_type;

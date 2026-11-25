@@ -121,6 +121,7 @@ static const builtin_t BUILTINS[] = {
     { "readLine", TYPE_STRING, 0, { 0 } },
     { "readInt", TYPE_INT, 0, { 0 } },
     { "readDouble", TYPE_DOUBLE, 0, { 0 } },
+    { "readBoolean", TYPE_BOOL, 0, { 0 } },
     { "toStr", TYPE_STRING, 1, { TYPE_ANY } },
     { "toInt", TYPE_INT, 1, { TYPE_DOUBLE } },
     { "strLength", TYPE_INT, 1, { TYPE_STRING } },

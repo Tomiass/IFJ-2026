@@ -1,6 +1,5 @@
 // author: Tomáš Teplan xteplat00
 
-
 #include "codegen.h"
 #include "common.h"
 
@@ -34,6 +33,8 @@ static int print_cnt = 0;
 static int read_cnt = 0;
 static int ord_cnt = 0;
 static int substr_cnt = 0;
+static int logic_cnt = 0;
+static int to_str_cnt = 0;
 
 // helper function for string handling
 static void escaped_string(const char* str)
@@ -337,12 +338,14 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
         return true;
     }
 
-    if (strcmp(name, "readInt") == 0 || strcmp(name, "readDouble") == 0 || strcmp(name, "readLine") == 0) {
+    if (strcmp(name, "readInt") == 0 || strcmp(name, "readDouble") == 0 || strcmp(name, "readLine") == 0 || strcmp(name, "readBoolean") == 0) {
         const char* target_type = "int";
         if (strcmp(name, "readDouble") == 0) {
             target_type = "float";
         } else if (strcmp(name, "readLine") == 0) {
             target_type = "string";
+        } else if (strcmp(name, "readBoolean") == 0) {
+            target_type = "bool";
         }
 
         const int id = read_cnt++;
@@ -357,6 +360,8 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
             printf("PUSHS int@0\n");
         } else if (strcmp(name, "readDouble") == 0) {
             printf("PUSHS float@0x0p+0\n");
+        } else if (strcmp(name, "readBoolean") == 0) {
+            printf("PUSHS bool@false\n");
         } else {
             // readLine should return at EOF???
             printf("PUSHS string@\n");
@@ -418,6 +423,17 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
             printf("POPS GF@%%tmp\n");
             printf("PUSHS string@()\n");
             break;
+        case TYPE_BOOL: {
+            const int id = to_str_cnt++;
+            printf("PUSHS bool@true\n");
+            printf("JUMPIFEQS $cg_tostr_true_%d\n", id);
+            printf("PUSHS string@false\n");
+            printf("JUMP $cg_tostr_end_%d\n", id);
+            printf("LABEL $cg_tostr_true_%d\n", id);
+            printf("PUSHS string@true\n");
+            printf("LABEL $cg_tostr_end_%d\n", id);
+            break;
+        }
         default:
             // should be known
             break;
@@ -545,9 +561,27 @@ static void generate_literal(ASTNode* node)
     case TYPE_UNIT:
         printf("PUSHS nil@nil\n");
         break;
+    case TYPE_BOOL:
+        printf("PUSHS bool@%s\n", literal->value.bool_value ? "true" : "false");
+        break;
     default:
         break;
     }
+}
+
+static void generate_logic(ASTNode* node, ASTOperator op)
+{
+    const int id = logic_cnt++;
+    const char* deciding_value = op == OP_AND ? "false" : "true";
+
+    generate_code(node->children[0]);
+    printf("PUSHS bool@%s\n", deciding_value);
+    printf("JUMPIFEQS $cg_skip_right_%d\n", id);
+    generate_code(node->children[1]);
+    printf("JUMP $cg_logic_end_%d\n", id);
+    printf("LABEL $cg_skip_right_%d\n", id);
+    printf("PUSHS bool@%s\n", deciding_value);
+    printf("LABEL $cg_logic_end_%d\n", id);
 }
 
 static void generate_binary(ASTNode* node)
@@ -556,12 +590,17 @@ static void generate_binary(ASTNode* node)
         return;
     }
 
+    const ASTOperator op = *(const ASTOperator*)node->value;
+    if (op == OP_AND || op == OP_OR) {
+        generate_logic(node, op);
+        return;
+    }
+
     generate_code(node->children[0]);
     generate_code(node->children[1]);
 
     const DataType left_type = expression_type(node->children[0]);
     const DataType right_type = expression_type(node->children[1]);
-    const ASTOperator op = *(const ASTOperator*)node->value;
 
     if (op == OP_ADD && left_type == TYPE_STRING && right_type == TYPE_STRING) {
         printf("POPS GF@%%cg_rhs\n");
@@ -628,7 +667,9 @@ static void generate_unary(ASTNode* node)
     const ASTOperator op = *(const ASTOperator*)node->value;
     const DataType operand_type = expression_type(node->children[0]);
 
-    if (op == OP_SUB) {
+    if (op == OP_NOT) {
+        printf("NOTS\n");
+    } else if (op == OP_SUB) {
         // 0-op = NEG
         printf("POPS GF@%%cg_rhs\n");
         if (operand_type == TYPE_DOUBLE) {
@@ -925,6 +966,8 @@ void generate_program(ASTNode* program, const symtable_t* symbols)
     read_cnt = 0;
     ord_cnt = 0;
     substr_cnt = 0;
+    logic_cnt = 0;
+    to_str_cnt = 0;
 
     printf(".IFJcode26\n");
 

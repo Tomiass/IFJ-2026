@@ -45,6 +45,10 @@ typedef enum {
     TOKEN_TYPE_IDENTIFIER,
 
     TOKEN_TYPE_DOT,
+
+    TOKEN_TYPE_NOT,
+    TOKEN_TYPE_AND,
+    TOKEN_TYPE_OR,
 } TokenType;
 
 typedef enum {
@@ -77,6 +81,9 @@ typedef enum {
     KEYWORD_LIST,
     KEYWORD_MATCH,
     KEYWORD_TYPE,
+
+    KEYWORD_TRUE,
+    KEYWORD_FALSE,
 } Keyword;
 
 typedef enum {

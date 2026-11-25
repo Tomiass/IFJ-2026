@@ -251,6 +251,16 @@ static bool is_keyword(Token* token, char* string)
         token->keyword = KEYWORD_TYPE;
         return true;
     }
+    if (strcmp(string, "true") == 0) {
+        token->type = TOKEN_TYPE_KEYWORD;
+        token->keyword = KEYWORD_TRUE;
+        return true;
+    }
+    if (strcmp(string, "false") == 0) {
+        token->type = TOKEN_TYPE_KEYWORD;
+        token->keyword = KEYWORD_FALSE;
+        return true;
+    }
     token->type = TOKEN_TYPE_IDENTIFIER;
     token->string = string;
     return false;
@@ -288,8 +298,23 @@ static bool is_operator(int c, Token* token)
         if (next_c == '=') {
             token->type = TOKEN_TYPE_NEQ;
         } else {
-            error_exit(ERR_LEXICAL, "line %d: '!' without '=' after it", current_line);
+            scanner_ungetc(next_c);
+            token->type = TOKEN_TYPE_NOT;
         }
+        return true;
+    }
+    case '&': {
+        if (scanner_fgetc() != '&') {
+            error_exit(ERR_LEXICAL, "line %d: only && is allowed", current_line);
+        }
+        token->type = TOKEN_TYPE_AND;
+        return true;
+    }
+    case '|': {
+        if (scanner_fgetc() != '|') {
+            error_exit(ERR_LEXICAL, "line %d: only || is allowed", current_line);
+        }
+        token->type = TOKEN_TYPE_OR;
         return true;
     }
     case '<': {
