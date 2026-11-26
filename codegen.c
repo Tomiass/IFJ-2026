@@ -703,15 +703,16 @@ static void generate_unary(ASTNode* node)
     if (op == OP_NOT) {
         printf("NOTS\n");
     } else if (op == OP_SUB) {
-        // 0-op = NEG
-        printf("POPS GF@%%cg_rhs\n");
         if (operand_type == TYPE_DOUBLE) {
-            printf("PUSHS float@0x0p+0\n");
+            printf("PUSHS float@-0x1p+0\n");
+            printf("MULS\n");
         } else {
+            // 0-op = NEG
+            printf("POPS GF@%%cg_rhs\n");
             printf("PUSHS int@0\n");
+            printf("PUSHS GF@%%cg_rhs\n");
+            printf("SUBS\n");
         }
-        printf("PUSHS GF@%%cg_rhs\n");
-        printf("SUBS\n");
     }
 }
 
