@@ -25,6 +25,7 @@ static void symbol_free(void* ptr)
         return;
     free((void*)s->name);
     free((void*)s->param_types);
+    free((void*)s->list_sizes);
     free(s);
 }
 
@@ -46,6 +47,14 @@ static symbol_t* symbol_make(const symbol_t* new_symbol, const char* name, int i
         DataType* types = safe_malloc(bytes);
         memcpy(types, new_symbol->param_types, bytes);
         s->param_types = types;
+    }
+
+    s->list_sizes = NULL;
+    if (new_symbol->list_count > 0) {
+        size_t bytes = new_symbol->list_count * sizeof(size_t);
+        size_t* sizes = safe_malloc(bytes);
+        memcpy(sizes, new_symbol->list_sizes, bytes);
+        s->list_sizes = sizes;
     }
 
     return s;
