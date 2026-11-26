@@ -559,7 +559,7 @@ static ASTNode* parse_func_def(void)
     data->return_type = TYPE_UNKNOWN;
 
     ASTNode* func = ast_create(AST_FUNCTION, data);
-    //MIchal Kovář
+    // MIchal Kovář
     while (next_type_is(TOKEN_TYPE_LPAREN)) {
         size_t before = func->child_count;
         parse_param_list(func);

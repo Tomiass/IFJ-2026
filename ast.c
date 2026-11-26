@@ -24,11 +24,11 @@ ASTNode* ast_create(NodeType type, void* value)
     return node;
 }
 
-void ast_add_list_size(ASTNode *node, size_t size)
+void ast_add_list_size(ASTNode* node, size_t size)
 {
     size_t count = node->list_count + 1;
     node->list_sizes = safe_realloc(node->list_sizes,
-                                    count * sizeof *node->list_sizes);
+        count * sizeof *node->list_sizes);
     node->list_sizes[node->list_count] = size;
     node->list_count = count;
 }

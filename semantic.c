@@ -464,7 +464,6 @@ static void collect_calls(ASTNode* program, ASTNode* node, bool* called_function
     if (opens_scope) {
         symtable_exit_scope(symbols);
     }
-
 }
 
 static bool calls_function(const CallGraph* graph, size_t caller, size_t called)
