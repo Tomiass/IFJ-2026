@@ -217,7 +217,7 @@ static DataType expression_type(ASTNode* node, symtable_t* symbols)
             type = TYPE_STRING;
         }
         else{
-            error_exit(ERR_SYNTAX,"unknown member '.%s'",(const char *)node->value);
+            error_exit(ERR_UNDEFINED,"unknown member '.%s'",(const char *)node->value);
         }
         break;
     }

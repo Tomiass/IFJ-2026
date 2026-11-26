@@ -734,6 +734,10 @@ static ASTNode* parse_statement(void)
         }
     }
 
+    if (token->type == TOKEN_TYPE_PLUS || token->type == TOKEN_TYPE_MINUS || token->type == TOKEN_TYPE_NOT) {
+        error_exit(ERR_SYNTAX, "line %d: a statement can't start with an operator", token->line);
+    }
+
     if (token->type == TOKEN_TYPE_IDENTIFIER) {
         Token id = advance_token();
         if (next_type_is(TOKEN_TYPE_ASSIGN)) {
