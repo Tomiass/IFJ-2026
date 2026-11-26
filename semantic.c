@@ -1,4 +1,4 @@
-// authors: Tomáš Teplan xteplat01, Vladyslav Bandurka xbanduv02
+// authors: Michal Kovář xkovarm01, Vladyslav Bandurka xbanduv02
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -51,14 +51,20 @@ static bool ends_with_unit_or_return(BlockResult result)
     return result.ends_with_return || result.value_type == TYPE_UNIT;
 }
 
-// Returns the symbol for a variable with the given name.
-static symbol_t* lookup_variable(symtable_t* symbols, const char* name)
+static bool check_param_count(ASTNode* func, symbol_t* called_function)
 {
-    symbol_t* variable = symtable_lookup(symbols, name);
-    if (variable == NULL || variable->kind != SYM_VAR) {
-        error_exit(ERR_UNDEFINED, "undefined variable '%s'", name);
+    if (called_function->param_count != func->child_count) {
+        error_exit(ERR_ARGS, "wrong number of parameters in '%s'", called_function->name);
     }
-    return variable;
+    if (called_function->list_count != func->list_count) {
+        error_exit(ERR_ARGS, "wrong number of parameter lists in '%s'", called_function->name);
+    }
+    for (size_t i = 0; i < func->list_count; i++) {
+        if (called_function->list_sizes[i] != func->list_sizes[i]) {
+            error_exit(ERR_ARGS, "wrong number of parameters in list %zu of '%s'", i + 1, called_function->name);
+        }
+    }
+    return true;
 }
 
 // Returns the return type of a function call, or exits with an error if the call is invalid.
@@ -69,10 +75,7 @@ static DataType check_call(ASTNode* call, symtable_t* symbols)
     if (called_function == NULL || called_function->kind != SYM_FUNC) {
         error_exit(ERR_UNDEFINED, "undefined function '%s'", name);
     }
-    if (called_function->param_count != call->child_count) {
-        error_exit(ERR_ARGS, "wrong number of arguments to '%s'", name);
-    }
-
+    check_param_count(call, called_function);
     for (size_t i = 0; i < call->child_count; i++) {
         DataType arg_type = expression_type(call->children[i], symbols);
         if (!accepts(called_function->param_types[i], arg_type)) {
@@ -148,9 +151,17 @@ static DataType expression_type(ASTNode* node, symtable_t* symbols)
         break;
     }
     case AST_IDENTIFIER: {
-        symbol_t* variable = lookup_variable(symbols, node->value);
-        node->symbol_id = variable->unique_id;
-        type = variable->type;
+        symbol_t* variable = symtable_lookup(symbols, node->value);
+        if (variable == NULL) {
+            error_exit(ERR_UNDEFINED, "undefined identifier '%s'", (char*)node->value);
+        }
+        if (variable->kind == SYM_FUNC) {
+            node->type = AST_CALL;
+            type = check_call(node, symbols);
+        } else {
+            node->symbol_id = variable->unique_id;
+            type = variable->type;
+        }
         break;
     }
     case AST_BINARY: {
@@ -390,6 +401,8 @@ static symbol_t* register_function(ASTNode* function, symtable_t* symbols)
         }
     }
     symbol.param_types = types;
+    symbol.list_count = function->list_count;
+    symbol.list_sizes = function->list_sizes;
     symbol_t* declared = NULL;
     st_result_t result = symtable_declare(symbols, data->name, &symbol, &declared);
     free(types);
@@ -410,16 +423,46 @@ static size_t function_index(ASTNode* program, const char* name)
     return NOT_USER_FUNCTION;
 }
 
-static void collect_calls(ASTNode* program, ASTNode* node, bool* called_functions)
+static void collect_calls(ASTNode* program, ASTNode* node, bool* called_functions, symtable_t* symbols)
 {
-    if (node->type == AST_CALL) {
-        size_t called_function = function_index(program, node->value);
-        if (called_function != NOT_USER_FUNCTION) {
-            called_functions[called_function] = true;
+
+    bool opens_scope = node->type == AST_FUNCTION || node->type == AST_BLOCK;
+    if (opens_scope) {
+        symtable_enter_scope(symbols);
+    }
+    if (node->type == AST_FUNCTION) {
+        declare_parameters(node, symbols);
+    }
+
+    if (node->type == AST_IDENTIFIER) {
+        symbol_t* symbol = symtable_lookup(symbols, node->value);
+        if (symbol != NULL && symbol->kind == SYM_FUNC) {
+            node->type = AST_CALL;
         }
     }
+
+    if (node->type == AST_CALL) {
+        size_t index = function_index(program, node->value);
+        if (index != NOT_USER_FUNCTION) {
+            symbol_t* called_function = symtable_lookup(symbols, node->value);
+            if (called_function != NULL && called_function->kind == SYM_FUNC) {
+                check_param_count(node, called_function);
+                called_functions[index] = true;
+            }
+        }
+    }
+
     for (size_t i = 0; i < node->child_count; i++) {
-        collect_calls(program, node->children[i], called_functions);
+        collect_calls(program, node->children[i], called_functions, symbols);
+    }
+
+    if (node->type == AST_VAR_DECL) {
+        ASTVarDeclData* data = node->value;
+        symbol_t variable = { .kind = SYM_VAR };
+        symtable_declare(symbols, data->name, &variable, NULL);
+    }
+    if (opens_scope) {
+        symtable_exit_scope(symbols);
     }
 }
 
@@ -512,7 +555,7 @@ void semantic_analyze(ASTNode* program, symtable_t* symbols)
 
     CallGraph graph = { safe_calloc(function_count * function_count + 1, sizeof(bool)), function_count };
     for (size_t i = 0; i < function_count; i++) {
-        collect_calls(program, program->children[i], &graph.calls[i * function_count]);
+        collect_calls(program, program->children[i], &graph.calls[i * function_count], symbols);
     }
     check_recursion(program, function_symbols, &graph);
 

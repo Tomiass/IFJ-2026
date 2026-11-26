@@ -19,7 +19,18 @@ ASTNode* ast_create(NodeType type, void* value)
     node->child_capacity = 0;
     node->symbol_id = 0;
     node->node_data_type = TYPE_UNKNOWN;
+    node->list_count = 0;
+    node->list_sizes = NULL;
     return node;
+}
+
+void ast_add_list_size(ASTNode* node, size_t size)
+{
+    size_t count = node->list_count + 1;
+    node->list_sizes = safe_realloc(node->list_sizes,
+        count * sizeof *node->list_sizes);
+    node->list_sizes[node->list_count] = size;
+    node->list_count = count;
 }
 
 void ast_add_child(ASTNode* parent, ASTNode* child)
@@ -83,5 +94,6 @@ void ast_free(ASTNode* root)
 
     // Free array and node
     free(root->children);
+    free(root->list_sizes);
     free(root);
 }
