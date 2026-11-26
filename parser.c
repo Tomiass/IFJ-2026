@@ -481,6 +481,22 @@ static ASTNode* parse_expression(void)
             open_parens--;
         }
         after_operand = input == PREC_ID || input == PREC_R_BR;
+
+        if (after_operand && next_type_is(TOKEN_TYPE_DOT)) {
+            reduce(&stack);
+            StackItem* operand = &stack.items[stack.count - 1];
+
+            while (accept_token(TOKEN_TYPE_DOT)) {
+                if (!next_type_is(TOKEN_TYPE_IDENTIFIER)) {
+                    error_exit(ERR_SYNTAX, "line %d: expected member name after '.'", peek_token()->line);
+                }
+
+                Token name = advance_token();
+                ASTNode* member = ast_create(AST_MEMBER, name.string);
+                ast_add_child(member, operand->node);
+                operand->node = member;
+            }
+        }
     }
 
     if (stack.count != 2 || stack.items[1].kind != ITEM_EXPR) {

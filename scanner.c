@@ -740,8 +740,17 @@ static void scan_token(Token* token)
                     is_double = true;
                     append_char_to_string(&num, c);
                 } else if (c == '.') {
+                    int next_c = scanner_fgetc();
+                    scanner_ungetc(next_c);
+
+                    if (!isdigit(next_c)) {
+                        scanner_ungetc(c);
+                        break;
+                    }
+
                     is_double = true;
                     append_char_to_string(&num, c);
+                
                 } else if (c == 'e' || c == 'E') {
                     is_double = true;
                     append_char_to_string(&num, c);

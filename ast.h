@@ -21,7 +21,8 @@ typedef enum {
     AST_BINARY, // Binární operátor (+, -, *, /, <, ...)
     AST_UNARY, // Unární operátor (-, !)
     AST_LITERAL, // Literál (Int, Double, String, Unit, Boolean)
-    AST_IDENTIFIER // Použití identifikátoru proměnné
+    AST_IDENTIFIER, // Použití identifikátoru proměnné
+    AST_MEMBER// x.floor, x.toInt, x.toString
 } NodeType;
 
 typedef enum {

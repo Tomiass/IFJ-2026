@@ -35,6 +35,7 @@ static int ord_cnt = 0;
 static int substr_cnt = 0;
 static int logic_cnt = 0;
 static int to_str_cnt = 0;
+static int floor_cnt = 0;
 
 // helper function for string handling
 static void escaped_string(const char* str)
@@ -160,6 +161,7 @@ static bool node_produces_value(const ASTNode* node)
     case AST_BINARY:
     case AST_UNARY:
     case AST_CALL:
+    case AST_MEMBER:
         return true;
     default:
         return false;
@@ -527,6 +529,37 @@ static bool generate_builtin_call(ASTNode* node, const char* name)
         printf("LABEL $cg_sub_error_%d\n", id);
         printf("EXIT int@40\n"); // error code 40
         printf("LABEL $cg_sub_end_%d\n", id);
+        return true;
+    }
+    if(strcmp(name, "floor") == 0 && node->type == AST_MEMBER) {
+
+        generate_code(node->children[0]);       
+        const int id = floor_cnt++;
+        printf("POPS GF@%%cg_lhs\n");
+        printf("MOVE GF@%%cg_result GF@%%cg_lhs\n");
+
+        //-0
+        printf("JUMPIFEQ $cg_floor_end_%d GF@%%cg_lhs float@0x0p+0\n", id); 
+
+        //big number
+        printf("LT GF@%%tmp GF@%%cg_lhs float@0x1p+52\n");
+        printf("JUMPIFEQ $cg_floor_end_%d GF@%%tmp bool@false\n", id);
+        printf("GT GF@%%tmp GF@%%cg_lhs float@-0x1p+52\n");
+        printf("JUMPIFEQ $cg_floor_end_%d GF@%%tmp bool@false\n", id);
+
+        //float->int->float
+        printf("PUSHS GF@%%cg_lhs\n");
+        printf("FLOAT2INTS\n");
+        printf("INT2FLOATS\n");
+        printf("POPS GF@%%cg_result\n");
+
+        //if neg -> sub 1
+        printf("GT GF@%%tmp GF@%%cg_result GF@%%cg_lhs\n");
+        printf("JUMPIFEQ $cg_floor_end_%d GF@%%tmp bool@false\n", id);
+        printf("SUB GF@%%cg_result GF@%%cg_result float@0x1p+0\n");
+
+        printf("LABEL $cg_floor_end_%d\n", id);
+        printf("PUSHS GF@%%cg_result\n");
         return true;
     }
 
@@ -926,6 +959,25 @@ static void generate_code(ASTNode* node)
     case AST_RETURN:
         generate_return(node);
         break;
+    case AST_MEMBER:
+        if(strcmp(node->value, "length") == 0)
+        {
+            generate_builtin_call(node,"strLength");
+        }
+        else if(strcmp(node->value , "toInt")== 0)
+        {
+            generate_builtin_call(node,"toInt");
+        }
+        else if(strcmp(node->value , "toString")== 0)
+        {
+            generate_builtin_call(node,"toStr");
+        }
+        else if (strcmp(node->value , "floor")== 0)
+        {
+            generate_builtin_call(node,"floor");
+        }
+        break;
+        //length → strLength, toInt → toInt, toString → toStr.
     case AST_CALL:
         generate_call(node);
         break;
