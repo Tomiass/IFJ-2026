@@ -1,4 +1,5 @@
-// authors: Tomáš Teplan xteplat00, Vladyslav Bandurka xbanduv02
+// IFJ26 compiler
+// authors: Tomáš Teplan xteplat00, Vladyslav Bandurka xbanduv00
 
 #include <ctype.h>
 #include <stdbool.h>

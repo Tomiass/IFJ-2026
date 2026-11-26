@@ -1,4 +1,5 @@
-// author: Tomáš Teplan xteplat00
+// IFJ26 compiler
+// authors: Tomáš Teplan xteplat00
 
 #include "codegen.h"
 #include "common.h"

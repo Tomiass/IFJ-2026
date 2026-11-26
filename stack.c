@@ -1,3 +1,4 @@
+// IFJ26 compiler
 // authors: Tomáš Teplan xteplat00
 
 #include "stack.h"

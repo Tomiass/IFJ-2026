@@ -1,3 +1,4 @@
+// IFJ26 compiler
 // authors: Tomáš Teplan xteplat00
 
 #ifndef STACK_H

@@ -1,4 +1,5 @@
-// authors: Michal Kovář xkovarm01, Vladyslav Bandurka xbanduv02
+// IFJ26 compiler
+// authors: Michal Kovář xkovarm01, Vladyslav Bandurka xbanduv00
 
 #ifndef SEMANTIC_H
 #define SEMANTIC_H

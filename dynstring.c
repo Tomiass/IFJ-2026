@@ -1,4 +1,5 @@
-// author: Tomáš Teplan xteplat00
+// IFJ26 compiler
+// authors: Tomáš Teplan xteplat00
 
 #include <stdio.h>
 #include <stdlib.h>
