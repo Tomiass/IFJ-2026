@@ -182,42 +182,31 @@ static DataType expression_type(ASTNode* node, symtable_t* symbols)
         }
         break;
     }
-    case AST_CALL:{
+    case AST_CALL: {
         type = check_call(node, symbols);
         break;
     }
-    case AST_MEMBER:{
-        DataType child_type =  expression_type(node->children[0],symbols);
-        if (strcmp(node->value,"length") == 0)
-        {
-            if (child_type != TYPE_STRING) 
-            {
-                error_exit(ERR_TYPE,"member .length requires String");
+    case AST_MEMBER: {
+        DataType child_type = expression_type(node->children[0], symbols);
+        if (strcmp(node->value, "length") == 0) {
+            if (child_type != TYPE_STRING) {
+                error_exit(ERR_TYPE, "member .length requires String");
             }
             type = TYPE_INT;
-        }
-        else if (strcmp(node->value,"toInt") == 0)
-        {
-            if(child_type != TYPE_DOUBLE)
-            {
-                error_exit(ERR_TYPE,"member .toInt requires Double");
+        } else if (strcmp(node->value, "toInt") == 0) {
+            if (child_type != TYPE_DOUBLE) {
+                error_exit(ERR_TYPE, "member .toInt requires Double");
             }
             type = TYPE_INT;
-        }
-        else if (strcmp(node->value,"floor") == 0)
-        {
-            if(child_type != TYPE_DOUBLE)
-            {
-                error_exit(ERR_TYPE,"member .floor requires Double");
+        } else if (strcmp(node->value, "floor") == 0) {
+            if (child_type != TYPE_DOUBLE) {
+                error_exit(ERR_TYPE, "member .floor requires Double");
             }
             type = TYPE_DOUBLE;
-        }
-        else if (strcmp(node->value,"toString") == 0)
-        {
+        } else if (strcmp(node->value, "toString") == 0) {
             type = TYPE_STRING;
-        }
-        else{
-            error_exit(ERR_SYNTAX,"unknown member '.%s'",(const char *)node->value);
+        } else {
+            error_exit(ERR_UNDEFINED, "unknown member '.%s'", (const char*)node->value);
         }
         break;
     }

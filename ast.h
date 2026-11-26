@@ -22,7 +22,7 @@ typedef enum {
     AST_UNARY, // Unární operátor (-, !)
     AST_LITERAL, // Literál (Int, Double, String, Unit, Boolean)
     AST_IDENTIFIER, // Použití identifikátoru proměnné
-    AST_MEMBER// x.floor, x.toInt, x.toString
+    AST_MEMBER // x.floor, x.toInt, x.toString
 } NodeType;
 
 typedef enum {
@@ -63,7 +63,7 @@ typedef struct {
     DataType type;
 
     union {
-        int int_value;
+        long long int_value;
         double double_value;
         char* string_value;
         bool bool_value;

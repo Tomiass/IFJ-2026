@@ -1,5 +1,6 @@
 // author: Vladyslav Bandurka xbanduv02
 
+#include <math.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -302,12 +303,15 @@ static ASTNode* make_operand_node(Token* token)
     switch (token->type) {
     case TOKEN_TYPE_INT:
         data->type = TYPE_INT;
-        data->value.int_value = (int)strtol(remove_underscores(token->string), NULL, 10);
+        data->value.int_value = strtoll(remove_underscores(token->string), NULL, 10);
         token_free(token);
         break;
     case TOKEN_TYPE_DOUBLE:
         data->type = TYPE_DOUBLE;
         data->value.double_value = strtod(remove_underscores(token->string), NULL);
+        if (isinf(data->value.double_value)) {
+            error_exit(ERR_LEXICAL, "line %d: decimal literal is too large", token->line);
+        }
         token_free(token);
         break;
     case TOKEN_TYPE_KEYWORD:
@@ -732,6 +736,10 @@ static ASTNode* parse_statement(void)
             error_exit(ERR_SYNTAX, "line %d: expected a statement", token->line);
             return NULL;
         }
+    }
+
+    if (token->type == TOKEN_TYPE_PLUS) {
+        error_exit(ERR_SYNTAX, "line %d: a statement can't start with '+'", token->line);
     }
 
     if (token->type == TOKEN_TYPE_IDENTIFIER) {

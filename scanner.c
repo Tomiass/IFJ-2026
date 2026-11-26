@@ -443,6 +443,14 @@ static bool is_real_line(int* c, TokenType* token_type)
         error_exit(ERR_LEXICAL, "line %d: \\t in indentation", current_line);
     }
 
+    // a continuation line inside parentheses must be indented deeper than its logical line; a closing ')' may stay level
+    if (paren_count > 0) {
+        if (indent < indent_top() || (indent == indent_top() && *c != ')')) {
+            error_exit(ERR_LEXICAL, "line %d: expected a deeper indent inside parentheses", current_line);
+        }
+        return true;
+    }
+
     if (indent > indent_top()) {
         indent_push(indent);
         *token_type = TOKEN_TYPE_INDENT;
@@ -536,7 +544,7 @@ static void scan_token(Token* token)
                     line_is_empty = true;
                     scanner_active = false;
                 }
-                at_line_start = (paren_count == 0);
+                at_line_start = true;
                 break;
             } else if (isdigit(c)) {
                 line_is_empty = false;
@@ -743,14 +751,14 @@ static void scan_token(Token* token)
                     int next_c = scanner_fgetc();
                     scanner_ungetc(next_c);
 
-                    if (!isdigit(next_c)) {
+                    if (isalpha(next_c) && next_c != 'e' && next_c != 'E') {
                         scanner_ungetc(c);
                         break;
                     }
 
                     is_double = true;
                     append_char_to_string(&num, c);
-                
+
                 } else if (c == 'e' || c == 'E') {
                     is_double = true;
                     append_char_to_string(&num, c);
@@ -794,8 +802,13 @@ static void scan_token(Token* token)
             }
             scanner_ungetc(c); // vrartime \0
 
-            if (is_keyword(token, word))
+            if (strcmp(word, "_") == 0) {
+                error_exit(ERR_LEXICAL, "line %d: '_' can't be an identifier", current_line);
+            }
+
+            if (is_keyword(token, word)) {
                 free(word); // automaticky nastavi data tokenu
+            }
 
             scanner_state = SCANNER_STATE_FALSE;
             scanner_active = false;
