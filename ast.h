@@ -63,7 +63,7 @@ typedef struct {
     DataType type;
 
     union {
-        int int_value;
+        long long int_value;
         double double_value;
         char* string_value;
         bool bool_value;

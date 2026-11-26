@@ -581,7 +581,7 @@ static void generate_literal(ASTNode* node)
 
     switch (expression_type(node)) {
     case TYPE_INT:
-        printf("PUSHS int@%d\n", literal->value.int_value);
+        printf("PUSHS int@%lld\n", literal->value.int_value);
         break;
     case TYPE_DOUBLE:
         printf("PUSHS float@%a\n", literal->value.double_value);

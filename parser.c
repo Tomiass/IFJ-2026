@@ -302,7 +302,7 @@ static ASTNode* make_operand_node(Token* token)
     switch (token->type) {
     case TOKEN_TYPE_INT:
         data->type = TYPE_INT;
-        data->value.int_value = (int)strtol(remove_underscores(token->string), NULL, 10);
+        data->value.int_value = strtoll(remove_underscores(token->string), NULL, 10);
         token_free(token);
         break;
     case TOKEN_TYPE_DOUBLE:
