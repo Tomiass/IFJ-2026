@@ -1,5 +1,5 @@
 // IFJ26 compiler
-// authors: Vladyslav Bandurka xbanduv02
+// authors: Vladyslav Bandurka xbanduv00
 
 #include <math.h>
 #include <stdbool.h>

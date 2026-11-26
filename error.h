@@ -1,5 +1,5 @@
 // IFJ26 compiler
-// authors: Vladyslav Bandurka xbanduv02
+// authors: Vladyslav Bandurka xbanduv00
 
 #ifndef ERROR_H
 #define ERROR_H
