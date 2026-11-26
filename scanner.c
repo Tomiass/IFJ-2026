@@ -758,7 +758,7 @@ static void scan_token(Token* token)
 
                     is_double = true;
                     append_char_to_string(&num, c);
-                
+
                 } else if (c == 'e' || c == 'E') {
                     is_double = true;
                     append_char_to_string(&num, c);
@@ -802,11 +802,11 @@ static void scan_token(Token* token)
             }
             scanner_ungetc(c); // vrartime \0
 
-            if(strcmp(word, "_") == 0){
+            if (strcmp(word, "_") == 0) {
                 error_exit(ERR_LEXICAL, "line %d: '_' can't be an identifier", current_line);
             }
 
-            if (is_keyword(token, word)){
+            if (is_keyword(token, word)) {
                 free(word); // automaticky nastavi data tokenu
             }
 
