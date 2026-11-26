@@ -1,4 +1,5 @@
-// author: Vladyslav Bandurka xbanduv02
+// IFJ26 compiler
+// authors: Vladyslav Bandurka xbanduv02
 
 #include <math.h>
 #include <stdbool.h>
@@ -579,7 +580,7 @@ static ASTNode* parse_func_def(void)
     data->return_type = TYPE_UNKNOWN;
 
     ASTNode* func = ast_create(AST_FUNCTION, data);
-    // MIchal Kovář
+
     while (next_type_is(TOKEN_TYPE_LPAREN)) {
         size_t before = func->child_count;
         parse_param_list(func);
@@ -827,7 +828,7 @@ static void parse_arg_list(ASTNode* call)
 static ASTNode* parse_call(char* name)
 {
     ASTNode* call = ast_create(AST_CALL, name);
-    // Michal Kovář
+
     while (next_type_is(TOKEN_TYPE_LPAREN)) {
         size_t before = call->child_count;
         parse_arg_list(call);

@@ -1,4 +1,5 @@
-// author: Vladyslav Bandurka xbanduv02
+// IFJ26 compiler
+// authors: Vladyslav Bandurka xbanduv02
 
 #ifndef PARSER_H
 #define PARSER_H

@@ -1,3 +1,4 @@
+// IFJ26 compiler
 // authors: Michal Kovář xkovarm01, Vladyslav Bandurka xbanduv02
 
 #include <stdint.h>

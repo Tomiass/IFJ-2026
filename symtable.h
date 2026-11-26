@@ -1,3 +1,4 @@
+// IFJ26 compiler
 // authors: Vladyslav Bandurka xbanduv02
 
 #ifndef SYMTABLE_H

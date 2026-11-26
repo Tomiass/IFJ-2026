@@ -1,3 +1,4 @@
+// IFJ26 compiler
 // authors: Tomáš Teplan xteplat01, Vladyslav Bandurka xbanduv02
 
 #ifndef SCANNER_H

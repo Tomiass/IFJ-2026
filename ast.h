@@ -1,4 +1,5 @@
-// author: Michal Kovář xkovarm01
+// IFJ26 compiler
+// authors: Michal Kovář xkovarm01
 
 #ifndef AST_H
 #define AST_H
